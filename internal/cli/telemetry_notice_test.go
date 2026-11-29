@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -20,7 +21,7 @@ func TestTelemetryNoticeAndPreference(t *testing.T) {
 		path, _ := resolveConfigFilePath(a.env)
 		before, _ := os.ReadFile(path)
 		var out bytes.Buffer
-		a.showTelemetryNotice(&out, a.analyticsEnabled())
+		a.showTelemetryNotice(&out, shellCaptureMode(a))
 		marker := filepath.Join(a.env["AGORA_HOME"], "telemetry-notice-shown")
 		_, err := os.Stat(marker)
 		if quiet {
@@ -28,13 +29,13 @@ func TestTelemetryNoticeAndPreference(t *testing.T) {
 				t.Fatal("quiet notice was recorded")
 			}
 			a.rootQuiet = false
-			a.showTelemetryNotice(&out, a.analyticsEnabled())
+			a.showTelemetryNotice(&out, shellCaptureMode(a))
 		}
 		if !strings.Contains(out.String(), "App IDs") || strings.Contains(out.String(), "[y/N]") {
 			t.Fatal("missing disclosure or interactive prompt")
 		}
 		length := out.Len()
-		a.showTelemetryNotice(&out, a.analyticsEnabled())
+		a.showTelemetryNotice(&out, shellCaptureMode(a))
 		if out.Len() != length {
 			t.Fatal("notice repeated")
 		}
@@ -45,7 +46,7 @@ func TestTelemetryNoticeAndPreference(t *testing.T) {
 		if err := a.persistTelemetryChoice(false); err != nil {
 			t.Fatal(err)
 		}
-		if a.analyticsEnabled() {
+		if a.telemetryAllowed(a.cfg.TelemetryEnabled) {
 			t.Fatal("disable lost")
 		}
 	}
@@ -53,7 +54,7 @@ func TestTelemetryNoticeAndPreference(t *testing.T) {
 
 func TestTelemetryNoticeFailureDoesNotGrantMarker(t *testing.T) {
 	a := analyticsTestApp(t, "https://collector.example/events")
-	a.showTelemetryNotice(failingNoticeWriter{}, true)
+	a.showTelemetryNotice(failingNoticeWriter{}, analyticsModeFull)
 	if _, err := os.Stat(filepath.Join(a.env["AGORA_HOME"], "telemetry-notice-shown")); !os.IsNotExist(err) {
 		t.Fatal("failed write marked shown")
 	}
@@ -61,7 +62,7 @@ func TestTelemetryNoticeFailureDoesNotGrantMarker(t *testing.T) {
 	if err := a.persistTelemetryChoice(false); err != nil {
 		t.Fatal(err)
 	}
-	a.showTelemetryNotice(&bytes.Buffer{}, true)
+	a.showTelemetryNotice(&bytes.Buffer{}, analyticsModeFull)
 	cfg, valid := a.currentTelemetryConfig()
 	if !valid || cfg.TelemetryEnabled {
 		t.Fatal("notice changed saved disable")
@@ -86,12 +87,61 @@ func TestCLITelemetryDefaultJSONAndExcludedCommands(t *testing.T) {
 	}
 	waitAnalyticsEvents(t, read, 1)
 	env["DO_NOT_TRACK"] = "1"
-	status := runCLI(t, []string{"telemetry", "status", "--json"}, cliRunOptions{env: env})
-	if !strings.Contains(status.stdout, `"enabled":true`) || !strings.Contains(status.stdout, `"captureActive":false`) || strings.Contains(status.stdout, `"consent"`) {
-		t.Fatalf("wrong preference status: %s", status.stdout)
+	for _, action := range []string{"status", "enable"} {
+		result := runCLI(t, []string{"telemetry", action, "--json"}, cliRunOptions{env: env})
+		if result.exitCode != 0 || !strings.Contains(result.stdout, `"enabled":false`) ||
+			!strings.Contains(result.stdout, `"savedPreference":true`) ||
+			!strings.Contains(result.stdout, `"captureActive":false`) {
+			t.Fatalf("unexpected telemetry %s result: %+v", action, result)
+		}
 	}
 	disabled := runCLI(t, []string{"telemetry", "disable", "--json"}, cliRunOptions{env: env})
 	if strings.Contains(disabled.stderr, "Agora CLI collects") {
 		t.Fatal("disable notice")
+	}
+}
+
+func TestMCPTelemetryDisclosureDoesNotMarkShellNoticeShown(t *testing.T) {
+	a := analyticsTestApp(t, "https://collector.example/events")
+	cmd := a.buildMCPCommand()
+	cmd.SetArgs([]string{"serve"})
+	cmd.SetIn(strings.NewReader("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}\n"))
+	var stdout, stderr bytes.Buffer
+	cmd.SetOut(&stdout)
+	cmd.SetErr(&stderr)
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+
+	var response struct {
+		Result struct {
+			Instructions string `json:"instructions"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	if response.Result.Instructions != telemetryDisclosure || stderr.Len() != 0 {
+		t.Fatalf("unexpected MCP disclosure: stdout=%q stderr=%q", stdout.String(), stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(a.env["AGORA_HOME"], "telemetry-notice-shown")); !os.IsNotExist(err) {
+		t.Fatalf("MCP wrote the shell notice marker: %v", err)
+	}
+}
+
+func TestMCPTelemetryStatusReportsEffectiveAndSavedPreference(t *testing.T) {
+	for _, optOut := range []bool{false, true} {
+		a := analyticsTestApp(t, "https://collector.example/events")
+		if optOut {
+			a.env["DO_NOT_TRACK"] = "1"
+		}
+		result, err := a.callMCPTool("agora.telemetry.status", nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		status := result.(map[string]any)
+		if status["savedPreference"] != true || status["enabled"] != !optOut || status["captureActive"] != !optOut || status["transportConfigured"] != true || status["doNotTrack"] != optOut {
+			t.Fatalf("optOut=%v: unexpected MCP telemetry status %v", optOut, status)
+		}
 	}
 }

@@ -84,7 +84,6 @@ Notes for agents:
 			if transport != "stdio" {
 				return fmt.Errorf("unsupported MCP transport %q; use stdio", transport)
 			}
-			a.maybeShowTelemetryNotice(cmd)
 			return a.serveMCP(cmd.InOrStdin(), cmd.OutOrStdout())
 		},
 	}
@@ -137,16 +136,32 @@ func (a *App) serveMCP(in io.Reader, out io.Writer) error {
 	return nil
 }
 
+// mcpInitializeCaptureMode picks the disclosure for MCP initialize. It is the
+// current region's effective mode; when the region cannot be determined it
+// uses the global logic instead. Tool calls still gate per call.
+func (a *App) mcpInitializeCaptureMode() string {
+	preference := a.analyticsPreference("mcp")
+	region, mode, _ := a.analyticsCapture(preference)
+	if region == analyticsValueUnknown && a.analyticsURL() != "" && a.telemetryAllowed(preference) {
+		return analyticsModeFull
+	}
+	return mode
+}
+
 func (a *App) handleMCPRequest(req mcpRequest, encoder *json.Encoder) (any, error) {
 	switch req.Method {
 	case "initialize":
-		return map[string]any{
+		result := map[string]any{
 			"protocolVersion": mcpProtocolVersion,
 			"capabilities": map[string]any{
 				"tools": map[string]any{},
 			},
 			"serverInfo": map[string]any{"name": "agora-cli", "version": version},
-		}, nil
+		}
+		if text := telemetryDisclosureFor(a.mcpInitializeCaptureMode()); text != "" {
+			result["instructions"] = text
+		}
+		return result, nil
 	case "tools/list":
 		return map[string]any{"tools": mcpTools()}, nil
 	case "tools/call":
