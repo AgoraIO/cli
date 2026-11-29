@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,12 +23,72 @@ import (
 // with -ldflags; local verification uses AGORA_TELEMETRY_URL.
 var analyticsEndpoint = ""
 
+// CN usage capture is configured separately and never uses the global
+// collector. Release builds may set these with -ldflags once a CN collector
+// is approved; local verification uses AGORA_TELEMETRY_CN_URL and
+// AGORA_TELEMETRY_CN_MODE.
+var analyticsEndpointCN = ""
+var analyticsModeCN = analyticsModeOff
+
+// Capture modes. full is the global behavior. aggregate sends the same
+// events without a persistent installation ID or App IDs. off sends nothing.
+const (
+	analyticsModeOff       = "off"
+	analyticsModeAggregate = "aggregate"
+	analyticsModeFull      = "full"
+)
+
+var analyticsModes = []string{analyticsModeOff, analyticsModeAggregate, analyticsModeFull}
+
+// analyticsAggregateProperties are the only properties an aggregate-mode
+// event may carry. Notably app_id is absent.
+var analyticsAggregateProperties = []string{"command", "outcome", "error_code", "exit_code", "stage", "failed_stage", "duration_ms", "cli_version", "os", "arch", "invocation_channel", "agent_family", "agent_surface", "agent_detection_source", "source_type", "source_id", "recipe_id", "project_action", "result_count", "region"}
+
 const analyticsSendTimeout = 10 * time.Second
 
 var analyticsIDPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 var analyticsSlugPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 var analyticsVersionPattern = regexp.MustCompile(`^[A-Za-z0-9.+_-]{0,64}$`)
 var analyticsCodePattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
+
+// Init stage names. These and the agent value sets below are part of the
+// collector allowlist: emit sites and validAnalyticsEvent share them so the
+// two can never drift.
+const (
+	analyticsStageValidate        = "validate"
+	analyticsStageSourceResolve   = "source_resolve"
+	analyticsStageLocalValidate   = "local_validate"
+	analyticsStageProjectResolve  = "project_resolve"
+	analyticsStageClone           = "clone"
+	analyticsStageEnvWrite        = "env_write"
+	analyticsStageBindingWrite    = "binding_write"
+	analyticsStageContextWrite    = "context_write"
+	analyticsStageAgentRulesWrite = "agent_rules_write"
+)
+
+var analyticsStages = []string{analyticsStageValidate, analyticsStageSourceResolve, analyticsStageLocalValidate, analyticsStageProjectResolve, analyticsStageClone, analyticsStageEnvWrite, analyticsStageBindingWrite, analyticsStageContextWrite, analyticsStageAgentRulesWrite}
+
+const (
+	analyticsAgentCustom  = "custom"
+	analyticsValueUnknown = "unknown"
+
+	analyticsSurfaceDesktop = "desktop"
+	analyticsSurfaceCLI     = "cli"
+
+	analyticsDetectionExplicit    = "explicit"
+	analyticsDetectionEnvironment = "environment"
+	analyticsDetectionNone        = "none"
+)
+
+// analyticsKnownAgentFamilies are agent labels reported as-is; any other
+// detected label is reported as analyticsAgentCustom.
+var analyticsKnownAgentFamilies = []string{"codex", "claude-code", "kiro", "cursor", "cline", "windsurf", "aider"}
+var analyticsAgentFamilies = append(slices.Clone(analyticsKnownAgentFamilies), analyticsAgentCustom, analyticsValueUnknown)
+var analyticsAgentSurfaces = []string{analyticsSurfaceDesktop, analyticsSurfaceCLI, analyticsValueUnknown}
+var analyticsDetectionSources = []string{analyticsDetectionExplicit, analyticsDetectionEnvironment, analyticsDetectionNone}
+
+// analyticsRegions are the coarse control-plane regions an event may report.
+var analyticsRegions = []string{regionGlobal, regionCN}
 
 type analyticsEvent struct {
 	Event       string         `json:"event"`
@@ -40,6 +101,8 @@ type analyticsEvent struct {
 
 type analyticsOperation struct {
 	command      string
+	channel      string
+	mode         string // analyticsModeAggregate or analyticsModeFull
 	id           string
 	distinctID   string
 	properties   map[string]any
@@ -50,6 +113,9 @@ type analyticsOperation struct {
 	events       []json.RawMessage
 	batchBytes   int
 	endpoint     string
+	// projectCreateReported is set once the createProject API boundary has
+	// emitted cli_project_create_completed for this operation.
+	projectCreateReported bool
 }
 
 type analyticsContextKey struct{}
@@ -63,26 +129,6 @@ func analyticsUUID() string {
 	b[8] = (b[8] & 63) | 128
 	h := hex.EncodeToString(b[:])
 	return h[:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
-}
-
-func (a *App) analyticsEnabled() bool {
-	if a.analyticsOptedOut() {
-		return false
-	}
-	return a.cfg.TelemetryEnabled
-}
-
-func (a *App) analyticsOptedOut() bool {
-	if a == nil || strings.TrimSpace(a.env["DO_NOT_TRACK"]) != "" || a.env["AGORA_TELEMETRY_ENABLED"] == "0" {
-		return true
-	}
-	sentryOverride := a.env["AGORA_SENTRY_ENABLED"]
-	if a.cfgState.ConfigFilePath != "" {
-		// applyConfigToEnv also writes this key. Only an explicit OS override
-		// should mask a preference changed since this MCP process started.
-		sentryOverride = a.osEnv["AGORA_SENTRY_ENABLED"]
-	}
-	return sentryOverride == "0"
 }
 
 func (a *App) currentTelemetryPreference() bool {
@@ -116,11 +162,50 @@ func (a *App) currentTelemetryConfig() (appConfig, bool) {
 	return config, true
 }
 
+// analyticsURL is the global collector. AGORA_TELEMETRY_URL never applies to
+// CN operations; see analyticsCNURL.
 func (a *App) analyticsURL() string {
-	endpoint := strings.TrimSpace(a.env["AGORA_TELEMETRY_URL"])
-	if endpoint == "" {
-		endpoint = analyticsEndpoint
+	return validAnalyticsURL(valueOrDefault(a.env["AGORA_TELEMETRY_URL"], analyticsEndpoint))
+}
+
+// analyticsCNURL is the CN collector, or empty when none is configured.
+func (a *App) analyticsCNURL() string {
+	return validAnalyticsURL(valueOrDefault(a.env["AGORA_TELEMETRY_CN_URL"], analyticsEndpointCN))
+}
+
+// analyticsCNMode is the configured CN capture mode. Anything other than the
+// three known values means off.
+func (a *App) analyticsCNMode() string {
+	mode := valueOrDefault(a.env["AGORA_TELEMETRY_CN_MODE"], analyticsModeCN)
+	if !slices.Contains(analyticsModes, mode) {
+		return analyticsModeOff
 	}
+	return mode
+}
+
+// analyticsCapture resolves where and how an operation starting now may
+// report. region is global, cn or unknown. mode is the effective mode: off
+// when the region is unknown (fail closed), the region's mode is off, it has
+// no valid collector, or the shared telemetry gate is closed. endpoint is
+// the region's collector, reported even when mode is off so status can show
+// transportConfigured. CN never falls back to the global collector.
+func (a *App) analyticsCapture(preference bool) (region, mode, endpoint string) {
+	region, ok := a.analyticsRegion()
+	switch {
+	case !ok:
+		return analyticsValueUnknown, analyticsModeOff, ""
+	case region == regionCN:
+		mode, endpoint = a.analyticsCNMode(), a.analyticsCNURL()
+	default:
+		mode, endpoint = analyticsModeFull, a.analyticsURL()
+	}
+	if endpoint == "" || !a.telemetryAllowed(preference) {
+		mode = analyticsModeOff
+	}
+	return region, mode, endpoint
+}
+
+func validAnalyticsURL(endpoint string) string {
 	u, err := url.Parse(endpoint)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return ""
@@ -169,13 +254,21 @@ func (a *App) analyticsIdentity() string {
 	return "cli:" + id
 }
 
-func (a *App) beginAnalytics(command, channel string) *analyticsOperation {
-	endpoint := a.analyticsURL()
-	enabled := a.analyticsEnabled()
+// analyticsPreference is the saved preference an operation is gated on: the
+// startup snapshot for shell commands, re-read per call for long-lived MCP.
+func (a *App) analyticsPreference(channel string) bool {
 	if channel == "mcp" {
-		enabled = a.currentTelemetryPreference() && !a.analyticsOptedOut()
+		return a.currentTelemetryPreference()
 	}
-	if !enabled || endpoint == "" {
+	return a.cfg.TelemetryEnabled
+}
+
+// beginAnalytics starts an operation, or returns nil when its effective mode
+// is off. Region and mode are resolved here, at each operation start, so a
+// long-lived MCP server follows a login into another region.
+func (a *App) beginAnalytics(command, channel string) *analyticsOperation {
+	region, mode, endpoint := a.analyticsCapture(a.analyticsPreference(channel))
+	if mode == analyticsModeOff {
 		return nil
 	}
 	props := map[string]any{"command": command, "os": runtime.GOOS, "arch": runtime.GOARCH, "invocation_channel": channel}
@@ -186,52 +279,96 @@ func (a *App) beginAnalytics(command, channel string) *analyticsOperation {
 	props["cli_version"] = version
 	family, surface, source := analyticsAgent(a.osEnv)
 	props["agent_family"], props["agent_surface"], props["agent_detection_source"] = family, surface, source
-	id := a.analyticsIdentity()
+	// Only the CN collector receives region; global events stay unchanged.
+	if region == regionCN {
+		props["region"] = regionCN
+	}
+	var id string
+	if mode == analyticsModeAggregate {
+		// No persistent identity: a fresh ID per operation links nothing.
+		if u := analyticsUUID(); u != "" {
+			id = "cli:" + u
+		}
+	} else {
+		id = a.analyticsIdentity()
+	}
 	if id == "" {
 		return nil
 	}
-	op := &analyticsOperation{command: command, id: analyticsUUID(), distinctID: id, properties: props, started: time.Now(), endpoint: endpoint}
+	op := &analyticsOperation{command: command, channel: channel, mode: mode, id: analyticsUUID(), distinctID: id, properties: props, started: time.Now(), endpoint: endpoint}
+	op.batchBytes = len(analyticsBatchEnvelope)
 	if command == "init" {
 		event := op.newEvent("cli_init_started", nil)
+		start, err := json.Marshal(event)
+		if err != nil {
+			return nil
+		}
 		op.initStarted = &event
-		op.beginStage("validate")
+		// flush prepends this event after copying source attribution onto it,
+		// so reserve its worst-case size (plus the separating comma) up front.
+		op.batchBytes += len(start) + analyticsStartAttributionReserve + 1
+		op.beginStage(analyticsStageValidate)
 	}
 	return op
 }
 
+// analyticsRegion reports the coarse control-plane region the CLI currently
+// targets. An explicit AGORA_API_BASE_URL on the built-in CN API host is cn.
+// Otherwise it uses the persisted context region that authRegion uses to
+// choose between apiBaseURL and apiBaseURLCN; a missing context is the CLI
+// default (global), so a user who has never logged in is treated as global.
+// Unlike authRegion, an unreadable context is undeterminable (ok=false)
+// rather than global, so callers can fail closed. Only analyticsRegions
+// values are returned, never the raw persisted string.
+func (a *App) analyticsRegion() (string, bool) {
+	if override := strings.TrimSpace(a.explicitEnvValue("AGORA_API_BASE_URL")); override != "" {
+		u, err := url.Parse(override)
+		cn, cnErr := url.Parse(apiBaseURLCN)
+		if err == nil && cnErr == nil && u.Hostname() != "" && strings.EqualFold(u.Hostname(), cn.Hostname()) {
+			return regionCN, true
+		}
+	}
+	ctx, err := loadContext(a.env)
+	if err != nil {
+		return "", false
+	}
+	region := currentRegionFromContext(ctx)
+	if !slices.Contains(analyticsRegions, region) {
+		return "", false
+	}
+	return region, true
+}
+
 func analyticsAgent(env map[string]string) (family, surface, source string) {
-	surface, source = "unknown", "none"
+	family, surface, source = analyticsValueUnknown, analyticsValueUnknown, analyticsDetectionNone
 	label := agentLabelFromOSEnv(env)
-	family = "unknown"
 	if label == "" {
 		return
 	}
-	source = "environment"
+	source = analyticsDetectionEnvironment
 	if strings.TrimSpace(env["AGORA_AGENT"]) != "" {
-		source = "explicit"
+		source = analyticsDetectionExplicit
 	}
-	switch label {
-	case "codex", "claude-code", "kiro", "cursor", "cline", "windsurf", "aider":
+	family = analyticsAgentCustom
+	if slices.Contains(analyticsKnownAgentFamilies, label) {
 		family = label
-	default:
-		family = "custom"
 	}
 	if family == "claude-code" {
 		switch env["CLAUDE_CODE_ENTRYPOINT"] {
 		case "cli":
-			surface = "cli"
+			surface = analyticsSurfaceCLI
 		case "claude-desktop":
-			surface = "desktop"
+			surface = analyticsSurfaceDesktop
 		}
 	}
 	if family == "codex" && env["CODEX_INTERNAL_ORIGINATOR_OVERRIDE"] == "Codex Desktop" {
-		surface = "desktop"
+		surface = analyticsSurfaceDesktop
 	}
 	if family == "kiro" {
 		if env["AWS_SDK_UA_APP_ID"] == "kiro-ide" {
-			surface = "desktop"
+			surface = analyticsSurfaceDesktop
 		} else if env["KIRO_CLI_ACP_CLIENT_NAME"] == "kiro-tui" {
-			surface = "cli"
+			surface = analyticsSurfaceCLI
 		}
 	}
 	return
@@ -247,6 +384,9 @@ func (op *analyticsOperation) emit(name string, fields map[string]any) {
 func (op *analyticsOperation) newEvent(name string, fields map[string]any) analyticsEvent {
 	props := maps.Clone(op.properties)
 	maps.Copy(props, fields)
+	if op.mode == analyticsModeAggregate {
+		maps.DeleteFunc(props, func(key string, _ any) bool { return !slices.Contains(analyticsAggregateProperties, key) })
+	}
 	return analyticsEvent{Event: name, EventID: analyticsUUID(), OperationID: op.id, DistinctID: op.distinctID, Timestamp: time.Now().UTC(), Properties: props}
 }
 
@@ -302,10 +442,21 @@ func (op *analyticsOperation) finish(err error) {
 	if op.command == "init" && failedStage != "" {
 		fields["failed_stage"] = failedStage
 	}
-	if op.command != "project create" {
+	// `project create` normally reports at the API boundary (projectCreated)
+	// so its timing excludes later feature work. A failure before that call
+	// (not logged in, unreadable context, invalid flags) reports here instead.
+	if op.command != "project create" || !op.projectCreateReported {
 		op.emit(event, fields)
 	}
 	op.flush()
+}
+
+// captureMode is the operation's mode; a nil operation captures nothing.
+func (op *analyticsOperation) captureMode() string {
+	if op == nil {
+		return analyticsModeOff
+	}
+	return op.mode
 }
 
 func analyticsFor(cmd *cobra.Command) *analyticsOperation {
@@ -319,8 +470,8 @@ func (a *App) instrumentAnalytics(cmd *cobra.Command, command string) {
 		if dry, _ := cmd.Flags().GetBool("dry-run"); dry {
 			return run(cmd, args)
 		}
-		a.maybeShowTelemetryNotice(cmd)
 		op := a.beginAnalytics(command, "shell")
+		a.showTelemetryNotice(cmd.ErrOrStderr(), op.captureMode())
 		if command == "init" {
 			recipe, _ := cmd.Flags().GetString("recipe")
 			template, _ := cmd.Flags().GetString("template")
@@ -331,13 +482,6 @@ func (a *App) instrumentAnalytics(cmd *cobra.Command, command string) {
 		defer func() { op.finish(err); cmd.SetContext(ctx) }()
 		return run(cmd, args)
 	}
-}
-
-func firstAnalytics(ops []*analyticsOperation) *analyticsOperation {
-	if len(ops) > 0 {
-		return ops[0]
-	}
-	return nil
 }
 
 func (op *analyticsOperation) setInitSourceType(recipe, template string) {
@@ -367,10 +511,21 @@ var analyticsAppIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{32}$`)
 var analyticsPlatformPattern = regexp.MustCompile(`^[a-z0-9]{1,20}$`)
 
 func (op *analyticsOperation) setAppID(id string) {
-	if op == nil || !analyticsAppIDPattern.MatchString(id) || op.properties["app_id"] != nil {
+	if op == nil || op.mode == analyticsModeAggregate || !analyticsAppIDPattern.MatchString(id) || op.properties["app_id"] != nil {
 		return
 	}
 	op.properties["app_id"] = id
+}
+
+// setProjectAction records whether init created a project or reused one.
+func (op *analyticsOperation) setProjectAction(action string) {
+	if op == nil {
+		return
+	}
+	op.properties["project_action"] = "reused"
+	if action == "created" {
+		op.properties["project_action"] = "created"
+	}
 }
 
 func (op *analyticsOperation) projectCreated(id string, started time.Time, err error) {
@@ -386,4 +541,5 @@ func (op *analyticsOperation) projectCreated(id string, started time.Time, err e
 		exit = exitCodeForError(err)
 	}
 	op.emit("cli_project_create_completed", map[string]any{"outcome": outcome, "error_code": code, "duration_ms": time.Since(started).Milliseconds(), "exit_code": exit})
+	op.projectCreateReported = true
 }

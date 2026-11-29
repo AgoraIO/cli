@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 )
@@ -17,6 +18,36 @@ Agora App IDs can be associated with Agora projects and companies.
 No code, conversation content, secrets, project names or local paths are collected.
 Details: https://agoraio.github.io/cli/telemetry.html
 Disable: agora telemetry disable, DO_NOT_TRACK=1 or AGORA_TELEMETRY_ENABLED=0`
+
+// telemetryAggregateDisclosure is shown for aggregate-mode regions.
+const telemetryAggregateDisclosure = `Agora CLI collects aggregate usage statistics for this region:
+recipes/init/project create results, stages, duration, version, OS/architecture,
+public recipe/template IDs, coarse AI-tool categories and region.
+No installation ID or Agora App ID is sent; events are not linked across commands.
+No code, conversation content, secrets, project names or local paths are collected.
+Details: https://agoraio.github.io/cli/telemetry.html
+Disable: agora telemetry disable, DO_NOT_TRACK=1 or AGORA_TELEMETRY_ENABLED=0`
+
+// telemetryDisclosureFor returns the disclosure for a capture mode, or ""
+// when nothing is captured.
+func telemetryDisclosureFor(mode string) string {
+	switch mode {
+	case analyticsModeFull:
+		return telemetryDisclosure
+	case analyticsModeAggregate:
+		return telemetryAggregateDisclosure
+	}
+	return ""
+}
+
+// telemetryNoticeMarkers records which first-use notice was shown. The modes
+// use separate markers: the full notice discloses an installation ID and App
+// IDs that the aggregate notice does not, so seeing one must not suppress
+// the other when a user moves between regions.
+var telemetryNoticeMarkers = map[string]string{
+	analyticsModeFull:      "telemetry-notice-shown",
+	analyticsModeAggregate: "telemetry-notice-aggregate-shown",
+}
 
 func (a *App) persistTelemetryChoice(enabled bool) error {
 	next, valid := a.currentTelemetryConfig()
@@ -36,23 +67,49 @@ func (a *App) persistTelemetryChoice(enabled bool) error {
 	return nil
 }
 
-func (a *App) maybeShowTelemetryNotice(cmd *cobra.Command) {
-	a.showTelemetryNotice(cmd.ErrOrStderr(), a.analyticsEnabled())
+// telemetryStatus is the shared result for `agora telemetry status|enable|disable`
+// and the agora.telemetry.status MCP tool. preference is the saved
+// telemetryEnabled value the caller considers current: the startup snapshot
+// (already updated by enable/disable) for shell commands, or the re-read config
+// for MCP. enabled is the effective value after runtime opt-outs;
+// savedPreference is the saved value itself. region, transportConfigured and
+// captureMode describe the region an operation starting now would use.
+func (a *App) telemetryStatus(action, configPath string, preference bool) map[string]any {
+	region, mode, endpoint := a.analyticsCapture(preference)
+	return map[string]any{
+		"action":              action,
+		"region":              region,
+		"captureMode":         mode,
+		"transportConfigured": endpoint != "",
+		"captureActive":       mode != analyticsModeOff,
+		"configPath":          configPath,
+		"doNotTrack":          strings.TrimSpace(a.env["DO_NOT_TRACK"]) != "",
+		"enabled":             a.telemetryAllowed(preference),
+		"savedPreference":     preference,
+	}
 }
 
-func (a *App) showTelemetryNotice(out io.Writer, enabled bool) {
-	if !enabled || a.rootQuiet || a.analyticsURL() == "" {
+// maybeShowTelemetryNotice shows the first-use notice for the mode a shell
+// operation starting now would use.
+func (a *App) maybeShowTelemetryNotice(cmd *cobra.Command) {
+	_, mode, _ := a.analyticsCapture(a.cfg.TelemetryEnabled)
+	a.showTelemetryNotice(cmd.ErrOrStderr(), mode)
+}
+
+func (a *App) showTelemetryNotice(out io.Writer, mode string) {
+	text, marker := telemetryDisclosureFor(mode), telemetryNoticeMarkers[mode]
+	if text == "" || a.rootQuiet {
 		return
 	}
 	dir, err := resolveAgoraDirectory(a.env)
 	if err != nil {
 		return
 	}
-	path := filepath.Join(dir, "telemetry-notice-shown")
+	path := filepath.Join(dir, marker)
 	if _, err := os.Stat(path); err == nil {
 		return
 	}
-	if _, err := fmt.Fprintln(out, telemetryDisclosure); err != nil {
+	if _, err := fmt.Fprintln(out, text); err != nil {
 		return
 	}
 	if os.MkdirAll(dir, 0o700) != nil {
