@@ -15,6 +15,10 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-11-29
+
+Global usage telemetry is enabled by default in official release builds. CN telemetry defaults to off. Use `agora telemetry disable` to opt out. In this release, some Global project and init events can include Agora App IDs. See the [telemetry documentation](https://agoraio.github.io/cli/telemetry.html) ([#81](https://github.com/AgoraIO/cli/pull/81)).
+
 ### Added
 
 - Report `savedPreference`, `transportConfigured`, and `captureActive` in telemetry status output. `enabled` continues to reflect runtime opt-outs ([#76](https://github.com/AgoraIO/cli/pull/76)).
@@ -23,6 +27,10 @@ Earlier entries pre-date this convention and only carry their version's compare 
 ### Changed
 
 - Rename the `project show --json` token debug status to `signalingTokenDebugEnabled` and remove the misleading token capability warning from `project doctor`. Update consumers of the old `tokenEnabled` result field.
+
+### Fixed
+
+- Update the Go toolchain to 1.26.11 ([#80](https://github.com/AgoraIO/cli/pull/80)).
 
 ## [0.2.10] - 2026-09-20
 
@@ -402,7 +410,8 @@ Set `AGORA_ALLOW_UPGRADE_IN_CI=1` only when a CI job intentionally needs to muta
 - Support machine-readable JSON output for automation and agent workflows.
 - Ship automated release packaging through GoReleaser, including cross-platform archives, Linux packages, Homebrew, Scoop, npm wrapper packages, Docker images, and install scripts.
 
-[Unreleased]: https://github.com/AgoraIO/cli/compare/v0.2.10...HEAD
+[Unreleased]: https://github.com/AgoraIO/cli/compare/v0.2.11...HEAD
+[0.2.11]: https://github.com/AgoraIO/cli/compare/v0.2.10...v0.2.11
 [0.2.10]: https://github.com/AgoraIO/cli/compare/v0.2.9...v0.2.10
 [0.2.9]: https://github.com/AgoraIO/cli/compare/v0.2.8...v0.2.9
 [0.2.8]: https://github.com/AgoraIO/cli/compare/v0.2.7...v0.2.8
