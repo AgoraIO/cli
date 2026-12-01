@@ -7,8 +7,9 @@ title: Telemetry
 Agora CLI can report Recipes usage, init stages/results and project creation
 results to the CLI BFF, which forwards allowlisted events to PostHog. Capture is
 enabled by default when a valid collector URL is configured, unless the user
-opts out. The embedded collector URL is currently empty; deployment and release
-configuration are required before production capture is active.
+opts out. Official v0.2.11 builds embed the Global collector URL, so usage
+telemetry is on by default for the Global control plane. Telemetry is off by
+default for the China (CN) control plane. Run `agora telemetry disable` to opt out.
 
 Events contain a random local installation ID, a per-operation ID, CLI version,
 OS/architecture, coarse AI-tool categories, public recipe/template IDs, timings
