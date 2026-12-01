@@ -263,9 +263,8 @@ func TestAnalyticsCNAggregate(t *testing.T) {
 	assertNoFile(t, filepath.Join(a.env["AGORA_HOME"], "telemetry-notice-shown"))
 	runMCPAnalytics(t, a)
 
-	// An operation that would set app_id drops it in aggregate mode.
+	// Aggregate mode drops properties outside its allowlist.
 	op := a.beginAnalytics("project create", "mcp")
-	op.setAppID(testTelemetryAppID)
 	op.emit("cli_project_create_completed", map[string]any{"outcome": "success", "error_code": "", "duration_ms": 1, "exit_code": 0, "app_id": testTelemetryAppID})
 	op.projectCreateReported = true
 	op.finish(nil)

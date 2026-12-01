@@ -15,6 +15,10 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+### Changed
+
+- Remove Agora App IDs from CLI usage telemetry in every capture mode.
+
 ## [0.2.11] - 2026-11-29
 
 Global usage telemetry is enabled by default in official release builds. CN telemetry defaults to off. Use `agora telemetry disable` to opt out. In this release, some Global project and init events can include Agora App IDs. See the [telemetry documentation](https://agoraio.github.io/cli/telemetry.html) ([#81](https://github.com/AgoraIO/cli/pull/81)).

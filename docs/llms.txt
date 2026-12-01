@@ -141,7 +141,7 @@ Stable error codes: /cli/md/error-codes.md
 
 ## Telemetry
 
-Usage telemetry covers Recipes, `init`, and project creation. In official v0.2.11 builds, it is on by default for Global and off by default for CN. Some `init` and project creation events can include an Agora App ID. Usage telemetry excludes Agora App Certificates and OAuth tokens. To opt out, use any of these settings.
+Usage telemetry covers Recipes, `init`, and project creation. In official builds, it is on by default for Global and off by default for CN. Starting with v0.2.12, usage telemetry excludes Agora App IDs. In v0.2.11, some `init` and project creation events can include an App ID. Usage telemetry excludes Agora App Certificates and OAuth tokens. To opt out, use any of these settings.
 ```
 agora telemetry disable
 agora config update --telemetry-enabled=false

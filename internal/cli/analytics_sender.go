@@ -307,10 +307,6 @@ func validAnalyticsEvent(e analyticsEvent) bool {
 			if len(str) > 100 || !analyticsSlugPattern.MatchString(str) {
 				return false
 			}
-		case "app_id":
-			if !analyticsAppIDPattern.MatchString(str) || strings.HasPrefix(command, "recipes ") {
-				return false
-			}
 		case "project_action":
 			if !oneOf(str, "created", "reused", "unknown") {
 				return false

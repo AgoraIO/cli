@@ -37,7 +37,7 @@ func (a *App) createProject(name, idempotencyKey string, op *analyticsOperation)
 		body["idempotencyKey"] = strings.TrimSpace(idempotencyKey)
 	}
 	err := a.apiRequest("POST", "/api/cli/v1/projects", nil, body, &out)
-	op.projectCreated(out.AppID, started, err)
+	op.projectCreated(started, err)
 	return out, err
 }
 

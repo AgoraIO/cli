@@ -526,7 +526,6 @@ func (a *App) resolveInitProjectForScaffold(name string, createFeatures []string
 		progress.emit("project:reuse", "Reusing existing Agora project", map[string]any{"projectId": target.project.ProjectID, "projectName": target.project.Name})
 	}
 
-	op.setAppID(target.project.AppID)
 	op.setProjectAction(projectAction)
 	return initProjectResolution{
 		target:                 target,
