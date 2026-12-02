@@ -31,7 +31,7 @@ func TestTelemetryNoticeAndPreference(t *testing.T) {
 			a.rootQuiet = false
 			a.showTelemetryNotice(&out, shellCaptureMode(a))
 		}
-		if !strings.Contains(out.String(), "App IDs") || strings.Contains(out.String(), "[y/N]") {
+		if !strings.Contains(out.String(), "Telemetry excludes Agora App IDs") || strings.Contains(out.String(), "[y/N]") {
 			t.Fatal("missing disclosure or interactive prompt")
 		}
 		length := out.Len()

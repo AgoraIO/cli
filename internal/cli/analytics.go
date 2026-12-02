@@ -41,7 +41,7 @@ const (
 var analyticsModes = []string{analyticsModeOff, analyticsModeAggregate, analyticsModeFull}
 
 // analyticsAggregateProperties are the only properties an aggregate-mode
-// event may carry. Notably app_id is absent.
+// event may carry.
 var analyticsAggregateProperties = []string{"command", "outcome", "error_code", "exit_code", "stage", "failed_stage", "duration_ms", "cli_version", "os", "arch", "invocation_channel", "agent_family", "agent_surface", "agent_detection_source", "source_type", "source_id", "recipe_id", "project_action", "result_count", "region"}
 
 const analyticsSendTimeout = 10 * time.Second
@@ -507,15 +507,7 @@ func (op *analyticsOperation) source(kind, id string) {
 	}
 }
 
-var analyticsAppIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{32}$`)
 var analyticsPlatformPattern = regexp.MustCompile(`^[a-z0-9]{1,20}$`)
-
-func (op *analyticsOperation) setAppID(id string) {
-	if op == nil || op.mode == analyticsModeAggregate || !analyticsAppIDPattern.MatchString(id) || op.properties["app_id"] != nil {
-		return
-	}
-	op.properties["app_id"] = id
-}
 
 // setProjectAction records whether init created a project or reused one.
 func (op *analyticsOperation) setProjectAction(action string) {
@@ -528,12 +520,9 @@ func (op *analyticsOperation) setProjectAction(action string) {
 	}
 }
 
-func (op *analyticsOperation) projectCreated(id string, started time.Time, err error) {
+func (op *analyticsOperation) projectCreated(started time.Time, err error) {
 	if op == nil {
 		return
-	}
-	if err == nil {
-		op.setAppID(id)
 	}
 	outcome, code := analyticsOutcome(err)
 	exit := 0

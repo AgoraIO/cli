@@ -72,14 +72,14 @@ jobs:
       # Install Syft for SBOM generation. GoReleaser invokes `syft` directly
       # via the `sboms:` stanza in .goreleaser.yaml.
       - name: Install Syft (SBOM generator)
-        uses: anchore/sbom-action/download-syft@v0.24.0
+        uses: anchore/sbom-action/download-syft@v0.24.4
 
       # Install Cosign for keyless signing of release artifacts and Docker
       # images. The release job already requests `id-token: write`, which is
       # what keyless cosign needs to mint a Sigstore certificate from the
       # GitHub Actions OIDC provider.
       - name: Install Cosign
-        uses: sigstore/cosign-installer@v4.1.2
+        uses: sigstore/cosign-installer@v4.1.4
 
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7

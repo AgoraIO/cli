@@ -452,14 +452,14 @@ func TestAnalyticsCreationSurvivesLaterFailure(t *testing.T) {
 							}
 							creation = e
 						}
-						if e.Event == "cli_init_started" && e.Properties["app_id"] != nil {
-							t.Fatal("backfilled early event")
+						if _, exists := e.Properties["app_id"]; exists {
+							t.Fatalf("telemetry contains an App ID: %+v", e)
 						}
-						if e.Event == "cli_init_completed" && (e.Properties["outcome"] != "failure" || e.Properties["app_id"] != testTelemetryAppID) {
-							t.Fatalf("lost outer failure/App ID: %+v", e)
+						if e.Event == "cli_init_completed" && e.Properties["outcome"] != "failure" {
+							t.Fatalf("lost outer failure: %+v", e)
 						}
 					}
-					if creates.Load() != 1 || creation == nil || creation.Properties["outcome"] != "success" || creation.Properties["exit_code"] != float64(0) || creation.Properties["app_id"] != testTelemetryAppID {
+					if creates.Load() != 1 || creation == nil || creation.Properties["outcome"] != "success" || creation.Properties["exit_code"] != float64(0) {
 						t.Fatalf("wrong creation %+v", events)
 					}
 					duration := creation.Properties["duration_ms"].(float64)
@@ -472,7 +472,7 @@ func TestAnalyticsCreationSurvivesLaterFailure(t *testing.T) {
 	}
 }
 
-func TestAnalyticsCreationAuthFailureAndInvalidAppID(t *testing.T) {
+func TestAnalyticsCreationAuthFailure(t *testing.T) {
 	collector, read := analyticsRecorder(t)
 	a := analyticsTestApp(t, collector.URL)
 	a.env["AGORA_OUTPUT"] = "json"
@@ -484,12 +484,6 @@ func TestAnalyticsCreationAuthFailureAndInvalidAppID(t *testing.T) {
 	events := waitAnalyticsEvents(t, read, 1)
 	if len(events) != 1 || events[0].Properties["outcome"] != "failure" || events[0].Properties["app_id"] != nil {
 		t.Fatal(events)
-	}
-	for _, id := range []string{"private name", "app_0001", "", "secret-token"} {
-		op.setAppID(id)
-	}
-	if op.properties["app_id"] != nil {
-		t.Fatal("accepted free text app ID")
 	}
 }
 

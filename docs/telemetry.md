@@ -13,11 +13,12 @@ default for the China (CN) control plane. Run `agora telemetry disable` to opt o
 
 Events contain a random local installation ID, a per-operation ID, CLI version,
 OS/architecture, coarse AI-tool categories, public recipe/template IDs, timings
-and structured results. Project/init events can include validated Agora App IDs.
-An installation profile can be created in PostHog. Agora App IDs can be
-associated with Agora projects and companies. OAuth tokens, App Certificates, project names, source code, conversation
-content, local paths and raw errors are not included. This describes the
-default `full` mode used for the global region; see [Regions](#regions).
+and structured results. PostHog can create an installation profile. Usage
+telemetry excludes OAuth tokens, App Certificates, project names, source code,
+conversation content, local paths and raw errors. Starting with v0.2.12, all
+capture modes also exclude Agora App IDs. In v0.2.11, some project creation
+and init events in `full` mode can include Agora App IDs, which can be
+associated with Agora projects and companies. See [Regions](#regions).
 
 Recipe init attempts are labeled as Recipe usage even if the catalog lookup
 fails. Only attempts with a confirmed public catalog entry include a Recipe ID.

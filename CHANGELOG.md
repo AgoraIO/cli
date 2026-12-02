@@ -15,6 +15,11 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+### Changed
+
+- Remove Agora App IDs from CLI usage telemetry in every capture mode.
+- Update `github.com/spf13/pflag` to 1.1.0, `golang.org/x/term` to 0.48.0, and `golang.org/x/sys` to 0.50.0, and the release workflow's `sigstore/cosign-installer` to 4.1.4 and `anchore/sbom-action` to 0.24.4 ([#74](https://github.com/AgoraIO/cli/pull/74), [#77](https://github.com/AgoraIO/cli/pull/77), [#84](https://github.com/AgoraIO/cli/pull/84), [#85](https://github.com/AgoraIO/cli/pull/85), [#86](https://github.com/AgoraIO/cli/pull/86)).
+
 ## [0.2.11] - 2026-11-29
 
 Global usage telemetry is enabled by default in official release builds. CN telemetry defaults to off. Use `agora telemetry disable` to opt out. In this release, some Global project and init events can include Agora App IDs. See the [telemetry documentation](https://agoraio.github.io/cli/telemetry.html) ([#81](https://github.com/AgoraIO/cli/pull/81)).
