@@ -15,9 +15,11 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-02
+
 ### Changed
 
-- Remove Agora App IDs from CLI usage telemetry in every capture mode.
+- Remove Agora App IDs from CLI usage telemetry in every capture mode ([#88](https://github.com/AgoraIO/cli/pull/88)).
 - Update `github.com/spf13/pflag` to 1.1.0, `golang.org/x/term` to 0.48.0, and `golang.org/x/sys` to 0.50.0, and the release workflow's `sigstore/cosign-installer` to 4.1.4 and `anchore/sbom-action` to 0.24.4 ([#74](https://github.com/AgoraIO/cli/pull/74), [#77](https://github.com/AgoraIO/cli/pull/77), [#84](https://github.com/AgoraIO/cli/pull/84), [#85](https://github.com/AgoraIO/cli/pull/85), [#86](https://github.com/AgoraIO/cli/pull/86)).
 
 ## [0.2.11] - 2026-11-29
@@ -415,7 +417,8 @@ Set `AGORA_ALLOW_UPGRADE_IN_CI=1` only when a CI job intentionally needs to muta
 - Support machine-readable JSON output for automation and agent workflows.
 - Ship automated release packaging through GoReleaser, including cross-platform archives, Linux packages, Homebrew, Scoop, npm wrapper packages, Docker images, and install scripts.
 
-[Unreleased]: https://github.com/AgoraIO/cli/compare/v0.2.11...HEAD
+[Unreleased]: https://github.com/AgoraIO/cli/compare/v0.2.12...HEAD
+[0.2.12]: https://github.com/AgoraIO/cli/compare/v0.2.11...v0.2.12
 [0.2.11]: https://github.com/AgoraIO/cli/compare/v0.2.10...v0.2.11
 [0.2.10]: https://github.com/AgoraIO/cli/compare/v0.2.9...v0.2.10
 [0.2.9]: https://github.com/AgoraIO/cli/compare/v0.2.8...v0.2.9
