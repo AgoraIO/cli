@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -43,6 +44,12 @@ func TestCLIAnalyticsInitStagesAndFailure(t *testing.T) {
 				}
 				return false
 			})
+			if !fail {
+				binding, err := loadLocalProjectBinding(filepath.Join(root, "demo"))
+				if err != nil || !analyticsIDPattern.MatchString(binding.OperationID) || binding.OperationID != events[0].OperationID {
+					t.Fatalf("init binding and collector operation IDs differ: %q, %v", binding.OperationID, err)
+				}
+			}
 			stages := map[string]bool{}
 			finals := 0
 			for _, e := range events {
@@ -76,6 +83,54 @@ func TestCLIAnalyticsInitStagesAndFailure(t *testing.T) {
 			payload, _ := json.Marshal(events)
 			if strings.Contains(string(payload), root) || strings.Contains(string(payload), "analytics-demo") || strings.Contains(string(payload), "app_0001") {
 				t.Fatalf("business data leaked: %s", payload)
+			}
+		})
+	}
+}
+
+func TestInitSucceedsWithoutTelemetry(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		missingID bool
+		wantID    bool
+	}{
+		{"unavailable collector", false, true},
+		{"unusable analytics ID file", true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			home, root := t.TempDir(), t.TempDir()
+			persistSessionForIntegration(t, home)
+			api := newFakeCLIBFF()
+			defer api.server.Close()
+			collector := httptest.NewServer(http.NotFoundHandler())
+			collector.Close() // Connection refusal cannot affect the scaffold.
+			repo := createLocalGitRepo(t, map[string]string{
+				"agora.quickstart.json": `{"schemaVersion":1,"template":"nextjs","scenario":"video-call"}`,
+				"env.local.example":     "NEXT_PUBLIC_AGORA_APP_ID=\nNEXT_AGORA_APP_CERTIFICATE=\n",
+				"package.json":          `{"name":"fixture"}`,
+			})
+			env := map[string]string{"AGORA_HOME": "", "XDG_CONFIG_HOME": home, "AGORA_API_BASE_URL": api.baseURL,
+				"AGORA_TELEMETRY_URL": collector.URL, "AGORA_QUICKSTART_NEXTJS_VIDEO_CALL_REPO_URL": repo,
+				"DO_NOT_TRACK": "", "AGORA_TELEMETRY_ENABLED": "1", "AGORA_SENTRY_ENABLED": "1"}
+			if tc.missingID {
+				dir, err := resolveAgoraDirectory(env)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, "analytics-id"), []byte("invalid"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			target := filepath.Join(root, "demo")
+			result := runCLI(t, []string{"init", "demo", "--new-project", "--template", "nextjs", "--scenario", "video-call", "--dir", target, "--json"}, cliRunOptions{env: env, workdir: root})
+			binding, err := loadLocalProjectBinding(target)
+			if result.exitCode != 0 || err != nil || binding.ProjectID == "" || analyticsIDPattern.MatchString(binding.OperationID) != tc.wantID {
+				t.Fatalf("init fallback failed: exit=%d binding=%+v err=%v", result.exitCode, binding, err)
+			}
+			updated := runCLI(t, []string{"quickstart", "env", "write", target, "--json"}, cliRunOptions{env: env, workdir: root})
+			after, err := loadLocalProjectBinding(target)
+			if updated.exitCode != 0 || err != nil || after.OperationID != binding.OperationID {
+				t.Fatalf("env rewrite lost binding: exit=%d err=%v", updated.exitCode, err)
 			}
 		})
 	}

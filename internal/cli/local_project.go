@@ -14,6 +14,7 @@ const (
 )
 
 type localProjectBinding struct {
+	OperationID string `json:"operationId,omitempty"`
 	ProjectID   string `json:"projectId"`
 	ProjectName string `json:"projectName"`
 	Region      string `json:"region"`
@@ -55,11 +56,20 @@ func loadLocalProjectBinding(root string) (localProjectBinding, error) {
 	if err != nil {
 		return localProjectBinding{}, err
 	}
-	var binding localProjectBinding
-	if err := json.Unmarshal(raw, &binding); err != nil {
+	// Attribution is optional. An invalid operationId must not break a
+	// previously usable project binding or propagate into a new one.
+	var fields struct {
+		localProjectBinding
+		Operation json.RawMessage `json:"operationId"`
+	}
+	if err := json.Unmarshal(raw, &fields); err != nil {
 		return localProjectBinding{}, err
 	}
-	return binding, nil
+	var id string
+	if json.Unmarshal(fields.Operation, &id) == nil && analyticsIDPattern.MatchString(id) {
+		fields.OperationID = id
+	}
+	return fields.localProjectBinding, nil
 }
 
 func writeLocalProjectBinding(root string, binding localProjectBinding) error {

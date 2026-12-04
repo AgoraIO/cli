@@ -69,11 +69,17 @@ notice, so a user who later uses a `full` region still sees the full notice.
 
 ## Delivery
 
-Each instrumented shell command collects its events in memory and flushes them
-when the operation finishes. MCP flushes after each instrumented tool call,
-independently of other calls and without waiting for the MCP server to exit.
+Shell and MCP send `cli_init_started` at the beginning of init, before validation,
+prompts or catalog lookup. The start records the operation's original timestamp
+and, when known, the source type. Join later stage and result events by
+`operation_id` to obtain the confirmed public recipe or quickstart ID.
+Include observed starts even when a failure or interruption prevents completion.
+In full mode an init scaffold also records the operation UUID in
+`.agora/project.json` as `operationId` for demo usage attribution. Aggregate
+and off modes omit this field.
 
-A shell command passes one JSON batch through stdin to a detached sender
+The CLI buffers the remaining events until the command or MCP tool call ends.
+A shell command passes each JSON batch through stdin to a detached sender
 subprocess, which outlives the command. The business command waits only for a
 local handoff of at most 100 ms, not for the network response. Because
 `agora mcp serve` is long-lived, it sends each tool call's batch from a
@@ -84,11 +90,10 @@ apply the same validation and make one HTTP request with a ten-second timeout.
 Telemetry failures do not change business output or exit codes.
 
 The complete request is limited to 64 KiB. There is no separate event-count or
-per-event size cap. If an operation exceeds the request limit, its entire batch
-is dropped. There is no disk queue or retry. A crash or forced termination before
-handoff (or, for MCP, before the request completes) can lose all events for
-that operation; long-running operations are not visible in telemetry until they
-finish. Successful delivery is best effort and does not prove that PostHog has
+per-event size cap. An oversized batch is dropped. There is no disk queue or retry.
+Interruption or network failure can lose any batch whose handoff or delivery is
+incomplete. A delivered start remains visible even if the final batch is lost.
+Successful delivery is best effort and does not prove that PostHog has
 made the events available for queries.
 
 The sender honors `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and their lowercase
