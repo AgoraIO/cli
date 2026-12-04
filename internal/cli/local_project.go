@@ -67,7 +67,7 @@ func loadLocalProjectBinding(root string) (localProjectBinding, error) {
 	}
 	var id string
 	if json.Unmarshal(fields.Operation, &id) == nil && analyticsIDPattern.MatchString(id) {
-		fields.localProjectBinding.OperationID = id
+		fields.OperationID = id
 	}
 	return fields.localProjectBinding, nil
 }
