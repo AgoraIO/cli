@@ -364,7 +364,7 @@ func (a *App) callMCPTool(name string, args map[string]any, progress progressEmi
 	if command != "" {
 		op = a.beginAnalytics(command, "mcp")
 		if command == "init" {
-			op.setInitSourceType(stringArg(args, "recipe"), stringArg(args, "template"))
+			op.startInit(stringArg(args, "recipe"), stringArg(args, "template"))
 		}
 		defer func() { op.finish(err) }()
 	}

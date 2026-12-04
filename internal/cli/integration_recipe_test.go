@@ -197,6 +197,9 @@ func TestCLIInitFromOfficialRecipeUsesCatalogEnvContract(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				if !analyticsIDPattern.MatchString(binding.OperationID) || binding.OperationID != events[0].OperationID {
+					t.Fatalf("recipe binding does not match telemetry operation: %q", binding.OperationID)
+				}
 				if binding.Recipe != "tool-calling" || binding.Template != "" || binding.ProjectType != "python" || binding.EnvPath != "server/.env.local" {
 					t.Fatalf("unexpected recipe binding: %+v", binding)
 				}

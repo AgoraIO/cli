@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -209,7 +210,7 @@ func TestAnalyticsStalledTLSBoundsShellAndMCPCompletion(t *testing.T) {
 	}
 }
 
-func TestAnalyticsBatchAccountingIncludesInitStart(t *testing.T) {
+func TestAnalyticsCompletionBatchAccounting(t *testing.T) {
 	received := make(chan int, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var batch analyticsBatch
@@ -222,8 +223,7 @@ func TestAnalyticsBatchAccountingIncludesInitStart(t *testing.T) {
 	defer server.Close()
 	a := analyticsTestApp(t, server.URL)
 	op := a.beginAnalytics("init", "mcp")
-	// Attribution is copied onto cli_init_started only at flush; use the
-	// longest allowed values so the start grows as much as possible.
+	// Use the largest public source attribution fields for each buffered event.
 	op.source("recipe", strings.Repeat("a", 100))
 	op.stage = ""
 	accepted := 0
@@ -245,8 +245,8 @@ func TestAnalyticsBatchAccountingIncludesInitStart(t *testing.T) {
 	op.flush()
 	select {
 	case n := <-received:
-		if n != accepted+1 {
-			t.Fatalf("want start plus %d events, got %d", accepted, n)
+		if n != accepted {
+			t.Fatalf("want %d events, got %d", accepted, n)
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("batch accepted by accounting was dropped at flush")
@@ -298,45 +298,28 @@ func TestAnalyticsMCPSendsInProcessWithoutBlocking(t *testing.T) {
 	}
 }
 
-func TestAnalyticsBatchIsDeferredUntilFinish(t *testing.T) {
-	var calls atomic.Int32
-	received := make(chan []analyticsEvent, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var batch analyticsBatch
-		if err := json.NewDecoder(r.Body).Decode(&batch); err != nil {
-			t.Error(err)
-			return
-		}
-		calls.Add(1)
-		received <- batch.Events
-		// All lifecycle events arrive together, even with a slow acknowledgement.
-		time.Sleep(600 * time.Millisecond)
-		w.WriteHeader(http.StatusAccepted)
-	}))
-	defer server.Close()
-	a := analyticsTestApp(t, server.URL)
-	op := a.beginAnalytics("init", "shell")
-	for _, stage := range []string{"source_resolve", "project_resolve", "clone", "env_write", "binding_write", "context_write"} {
-		op.beginStage(stage)
-	}
-	if calls.Load() != 0 {
-		t.Fatal("sent before operation finished")
-	}
-	started := time.Now()
-	op.finish(nil)
-	if time.Since(started) > 500*time.Millisecond {
-		t.Fatal("finish waited for network")
-	}
-	select {
-	case events := <-received:
-		if len(events) != 9 || events[0].Event != "cli_init_started" || events[len(events)-1].Event != "cli_init_completed" {
-			t.Fatalf("missing batch lifecycle: %+v", events)
-		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("batch missing")
-	}
-	if calls.Load() != 1 {
-		t.Fatal("operation sent multiple requests")
+func TestAnalyticsInitHandoffBeforeCompletion(t *testing.T) {
+	for _, channel := range []string{"shell", "mcp"} {
+		t.Run(channel, func(t *testing.T) {
+			server, read := analyticsRecorder(t)
+			a := analyticsTestApp(t, server.URL)
+			op := a.beginAnalytics("init", channel)
+			op.startInit("private-label", "")
+			starts := waitAnalyticsEvents(t, read, 1)
+			if len(starts) != 1 {
+				t.Fatalf("unexpected initial events: %+v", starts)
+			}
+			start := starts[0]
+			if start.Event != "cli_init_started" || !start.Timestamp.Equal(op.started) || start.Properties["source_type"] != "recipe" || start.Properties["recipe_id"] != nil || start.Properties["source_id"] != nil {
+				t.Fatalf("bad early start: %+v", start)
+			}
+			op.source("recipe", "hotel")
+			op.finish(nil)
+			events := waitAnalyticsEvents(t, read, 3)
+			if len(events) != 3 || events[2].Event != "cli_init_completed" || events[2].OperationID != start.OperationID || events[2].Properties["recipe_id"] != "hotel" {
+				t.Fatalf("bad completion batch: %+v", events)
+			}
+		})
 	}
 }
 
@@ -393,7 +376,7 @@ func TestAnalyticsBatchRejectsMalformedOrPrivateInput(t *testing.T) {
 }
 
 func TestAnalyticsMCPBatchesDoNotDropWhileOtherSendersWait(t *testing.T) {
-	received := make(chan string, 3)
+	received := make(chan analyticsBatch, 6)
 	release := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var batch analyticsBatch
@@ -401,10 +384,7 @@ func TestAnalyticsMCPBatchesDoNotDropWhileOtherSendersWait(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		if len(batch.Events) != 3 {
-			t.Errorf("unexpected lifecycle length: %d", len(batch.Events))
-		}
-		received <- batch.Events[0].OperationID
+		received <- batch
 		<-release
 		w.WriteHeader(http.StatusAccepted)
 	}))
@@ -416,17 +396,25 @@ func TestAnalyticsMCPBatchesDoNotDropWhileOtherSendersWait(t *testing.T) {
 			t.Fatal("missing name must fail")
 		}
 	}
-	ids := map[string]bool{}
-	for range 3 {
+	ids := map[string][]string{}
+	for range 6 {
 		select {
-		case id := <-received:
-			ids[id] = true
+		case batch := <-received:
+			for _, event := range batch.Events {
+				ids[event.OperationID] = append(ids[event.OperationID], event.Event)
+			}
 		case <-time.After(2 * time.Second):
 			t.Fatal("MCP batch dropped while previous senders were waiting")
 		}
 	}
 	if len(ids) != 3 {
 		t.Fatal("MCP operation identities were shared")
+	}
+	for id, events := range ids {
+		slices.Sort(events)
+		if !slices.Equal(events, []string{"cli_init_completed", "cli_init_stage_completed", "cli_init_started"}) {
+			t.Fatalf("incomplete lifecycle for %s: %v", id, events)
+		}
 	}
 }
 
@@ -487,6 +475,7 @@ func TestAnalyticsSenderSurvivesParentExit(t *testing.T) {
 			t.Fatal("child did not finish after parent exit")
 		}
 	}
+	slices.SortFunc(events, func(a, b analyticsEvent) int { return a.Timestamp.Compare(b.Timestamp) })
 	if events[0].Event != "cli_init_started" || events[3].Event != "cli_init_completed" {
 		t.Fatalf("missing detached lifecycle: %+v", events)
 	}
