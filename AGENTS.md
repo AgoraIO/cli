@@ -2,7 +2,7 @@
 
 ## Repo Purpose
 
-This repository contains Agora CLI, the native CLI for Agora developer onboarding. It ships as a single binary with no runtime dependencies and is the primary distribution. The same binary is also published via npm as `agoraio-cli` (a thin shim that runs the native executable).
+This repository contains Agora CLI, the native CLI for Agora developer onboarding. It ships as a single binary with no runtime dependencies and is the primary distribution. The npm packaging for the native binary lives under `packaging/npm/`.
 
 ## Quick Reference
 
@@ -86,7 +86,7 @@ agora
 ├── open                           Open Console, CLI docs (human or /md/), or product docs
 ├── mcp                            Local MCP server for agent tool integrations
 ├── telemetry                      Telemetry status/enable/disable
-├── upgrade (alias: update, self-update)  In-place self-update on installer-managed installs; otherwise prints upgrade guidance
+├── upgrade (alias: update, self-update)  Upgrade the running standalone or global npm install; print guidance for other channels
 ├── project
 │   ├── create <name>              Create a remote Agora project (control-plane only)
 │   ├── use <name>                 Set global project context
@@ -231,50 +231,6 @@ Tagging `v0.2.1` (or any `v*` semver tag) triggers the release workflow automati
 | `open` browser launch | Auto-open happens only in interactive pretty TTY sessions outside CI. Use `--browser` to force opening or `--no-browser` for URL-only behavior. |
 | App certificate required | `quickstart env write` and `init` fail env injection if the project has no certificate |
 
-## npm Distribution (Node Wrapper)
+## npm distribution
 
-The Go binary is also distributed via npm as `agoraio-cli`. The packaging lives entirely in this repo under `packaging/npm/`.
-
-**Structure:**
-```
-packaging/npm/
-  agoraio-cli/              ← the published npm package (Node shim only)
-    bin/agora.js            ← entry point: resolves platform binary and spawns it
-    package.json            ← optionalDependencies for all 6 platforms
-  agoraio-cli-darwin-arm64/ ← one unscoped package per platform
-  agoraio-cli-darwin-x64/
-  agoraio-cli-linux-arm64/
-  agoraio-cli-linux-x64/
-  agoraio-cli-win32-x64/
-  agoraio-cli-win32-arm64/
-    package.json            ← os/cpu fields restrict install to matching platform
-    bin/                    ← .gitignored; populated by CI at release time
-```
-
-**How it works:**
-1. `npm install -g agoraio-cli` installs the shim + the matching platform package via `optionalDependencies`
-2. `bin/agora.js` resolves `agoraio-cli-<platform>/bin/agora` and `spawnSync`s it with all args inherited
-3. If the platform package is missing, the shim prints a helpful error pointing to Homebrew or GitHub releases
-
-**Release flow (automated and active):** the `publish-npm` job in `release.yml`:
-1. Downloads release archives (`agora-cli_v*`, v0.2.1+) and `checksums.txt` from the GitHub release
-2. Verifies SHA-256 of every archive against `checksums.txt`; fails the job on mismatch
-3. Extracts the binary for each platform into the corresponding package's `bin/`
-4. Stamps the tag version into all `package.json` files (wrapper + 6 platform packages, including `optionalDependencies` values)
-5. Publishes all 6 platform packages with `NPM_TOKEN`, then publishes the wrapper package with `npm publish --provenance` via npm trusted publishing
-6. Smoke-tests the published wrapper with `npx --yes agoraio-cli@<tag> --version` (retry/backoff for registry propagation)
-
-**Prerequisites:**
-- npm **Trusted Publisher** configured on `agoraio-cli`, pointing at repo `AgoraIO/cli` and workflow `release.yml`.
-- `NPM_TOKEN` GitHub secret with publish access to all six `agoraio-cli-*` platform packages.
-- `id-token: write` workflow permission (already set in `release.yml`) — required for wrapper trusted publishing and provenance.
-
-**Manual dry-run:** the workflow exposes `workflow_dispatch` with a `dry_run` input that runs `npm publish --dry-run` against a synthetic version, validating packaging without publishing.
-
-**Installing from npm (users):**
-```bash
-npm install -g agoraio-cli   # installs shim + native binary for current platform
-npx agoraio-cli --help       # or via npx without global install
-```
-
-The shell installer remains the primary install mechanism. npm is a convenience path for developers already in a Node.js ecosystem and benefits from the supply-chain provenance attestations attached at publish time.
+See [Native Agora CLI distribution through npm](docs/npm-distribution.md) for package layout, native command entry points, release ownership and local verification.

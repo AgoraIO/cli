@@ -323,7 +323,7 @@ Direct installer runs (`install.sh` and `install.ps1`) write `agora.install.json
 3. Fall back to the direct installer path when the binary is named `agora` / `agora.exe` and no package-manager path is detected.
 4. Report `unknown` for development/test binaries where the install method cannot be verified.
 
-Direct-installer installs self-update in place. Package-manager installs print the package-manager command and exit successfully so the package manager remains the owner of the installed files.
+Direct-installer installs self-update in place. A native CLI installed globally through npm uses npm to upgrade the same prefix. Other managed installs print the package-manager command.
 
 ### Release archive naming
 

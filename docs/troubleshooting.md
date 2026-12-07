@@ -186,7 +186,7 @@ runs return `status: "manual"` with `ciBlocked: true` in JSON. Set
 `AGORA_ALLOW_UPGRADE_IN_CI=1` only when a job intentionally needs to mutate
 the installed binary.
 
-For package-manager installs, use the package manager's own upgrade command.
+Global npm installations also honor the CI opt-in. Use the owning package manager for other managed installations.
 
 ## Upgrade from v0.1.7–v0.2.0 fails
 

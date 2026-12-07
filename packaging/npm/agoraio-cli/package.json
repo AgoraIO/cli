@@ -1,7 +1,7 @@
 {
   "name": "agoraio-cli",
   "version": "0.0.0-dev",
-  "description": "Agora CLI — developer onboarding and project management for real-time voice, video, AI agents, and chat",
+  "description": "Agora CLI \u2014 developer onboarding and project management for real-time voice, video, AI agents, and chat",
   "homepage": "https://github.com/AgoraIO/cli#readme",
   "bugs": {
     "url": "https://github.com/AgoraIO/cli/issues"
@@ -27,24 +27,21 @@
     "developer-tools"
   ],
   "bin": {
-    "agora": "./bin/agora.js"
+    "agora": "./launcher.cmd",
+    "agoraio-cli": "./launcher.cmd"
   },
   "files": [
-    "bin/agora.js"
+    "launcher.cmd",
+    "install.cjs"
   ],
-  "optionalDependencies": {
-    "agoraio-cli-darwin-arm64": "0.0.0-dev",
-    "agoraio-cli-darwin-x64": "0.0.0-dev",
-    "agoraio-cli-linux-arm64": "0.0.0-dev",
-    "agoraio-cli-linux-x64": "0.0.0-dev",
-    "agoraio-cli-win32-x64": "0.0.0-dev",
-    "agoraio-cli-win32-arm64": "0.0.0-dev"
-  },
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
   "engines": {
     "node": ">=18"
+  },
+  "scripts": {
+    "postinstall": "node install.cjs"
   }
 }

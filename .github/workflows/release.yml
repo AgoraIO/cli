@@ -96,278 +96,68 @@ jobs:
           COSIGN_YES: "true"
 
   publish-npm:
-    name: Publish npm packages
-    # Run after goreleaser on tag pushes; on workflow_dispatch run independently in dry-run mode.
-    needs: [goreleaser]
-    # DISABLED: npm publishing is turned off. To re-enable, restore the condition:
-    #   if: |
-    #     always() &&
-    #     (github.event_name == 'workflow_dispatch' ||
-    #      (github.event_name == 'push' && needs.goreleaser.result == 'success'))
-    if: false
+    name: Publish npm installer
+    needs: [mirror-to-s3]
+    if: |
+      always() && !cancelled() &&
+      (github.event_name == 'workflow_dispatch' ||
+       (vars.NPM_PUBLISH_ENABLED == 'true' && needs.mirror-to-s3.result == 'success'))
     runs-on: ubuntu-latest
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
-          registry-url: "https://registry.npmjs.org"
           package-manager-cache: false
 
-      - name: Resolve target version
-        id: ver
+      - name: Package the installer
+        id: pack
+        working-directory: packaging/npm/agoraio-cli
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            # No tag on manual dispatch; use a placeholder. Dry-run only validates packaging.
-            ref="${GITHUB_SHA::7}"
-            echo "tag=v0.0.0-dryrun-${ref}" >> "$GITHUB_OUTPUT"
-            echo "version=0.0.0-dryrun-${ref}" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            version="0.0.0-dryrun-${GITHUB_SHA::7}"
           else
-            tag="${GITHUB_REF_NAME}"
-            echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-            echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+            version="${GITHUB_REF_NAME#v}"
           fi
+          npm version "$version" --no-git-tag-version --ignore-scripts
+          packed=$(npm pack --json)
+          echo "file=$(jq -r '.[0].filename' <<< "$packed")" >> "$GITHUB_OUTPUT"
+          echo "integrity=$(jq -r '.[0].integrity' <<< "$packed")" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Decide dry-run vs publish
-        id: mode
+      - name: Publish the installer
+        working-directory: packaging/npm/agoraio-cli
         shell: bash
+        env:
+          VERSION: ${{ steps.pack.outputs.version }}
+          TARBALL: ${{ steps.pack.outputs.file }}
+          INTEGRITY: ${{ steps.pack.outputs.integrity }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            # Manual dispatch is dry-run by default (input gates this).
-            publish_args="--dry-run"
-            mode="dry-run (workflow_dispatch)"
-          elif [ "${{ inputs.dry_run }}" = "true" ]; then
-            publish_args="--dry-run"
-            mode="dry-run (input)"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            npm publish "./$TARBALL" --dry-run --tag next
+          elif published=$(npm view "agoraio-cli@$VERSION" dist.integrity); then
+            [[ "$published" == "$INTEGRITY" ]] || { echo "::error::Published tarball differs"; exit 1; }
           else
-            publish_args=""
-            mode="publish"
+            npm publish "./$TARBALL" --provenance --access public --tag next
           fi
-          echo "publish_args=${publish_args}" >> "$GITHUB_OUTPUT"
-          echo "mode=${mode}" >> "$GITHUB_OUTPUT"
-          echo "Mode: ${mode}"
 
-      - name: Download binaries from release
+      - name: Verify the published installer
         if: github.event_name == 'push'
         env:
-          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pack.outputs.version }}
         run: |
           set -euo pipefail
-          mkdir -p dist
-          gh release download "${{ steps.ver.outputs.tag }}" \
-            --pattern "agora-cli_*" \
-            --pattern "checksums.txt" \
-            --dir dist
-          echo "Downloaded artifacts:"
-          ls -la dist/
-
-      - name: Verify SHA-256 checksums of downloaded archives
-        if: github.event_name == 'push'
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -f dist/checksums.txt ]; then
-            echo "::error::checksums.txt not found in release artifacts; refusing to publish unverified binaries."
-            exit 1
-          fi
-          cd dist
-          echo "Verifying archives against checksums.txt..."
-          # GoReleaser checksums.txt format: <sha256>  <filename>
-          while IFS= read -r line; do
-            [ -z "$line" ] && continue
-            expected_sha="$(echo "$line" | awk '{print $1}')"
-            file="$(echo "$line" | awk '{print $2}')"
-            # Only verify our archive files (not e.g. .deb/.rpm we don't repackage).
-            case "$file" in
-              agora-cli_*_linux_*.tar.gz|agora-cli_*_darwin_*.tar.gz|agora-cli_*_windows_*.zip) ;;
-              *) continue ;;
-            esac
-            if [ ! -f "$file" ]; then
-              echo "::error::Expected archive $file referenced in checksums.txt is missing from release."
-              exit 1
-            fi
-            actual_sha="$(sha256sum "$file" | awk '{print $1}')"
-            if [ "$expected_sha" != "$actual_sha" ]; then
-              echo "::error::Checksum mismatch for $file"
-              echo "  expected: $expected_sha"
-              echo "  actual:   $actual_sha"
-              exit 1
-            fi
-            echo "  ok: $file"
-          done < checksums.txt
-          echo "All archives verified."
-
-      - name: Stage binaries into platform packages (push only)
-        if: github.event_name == 'push'
-        shell: bash
-        run: |
-          set -euo pipefail
-          tag="${{ steps.ver.outputs.tag }}"
-
-          stage_platform() {
-            local goos="$1" goarch="$2" npm_pkg="$3" bin_name="$4" archive_ext="$5"
-            local pkg_dir="packaging/npm/${npm_pkg}"
-            local archive="agora-cli_${tag}_${goos}_${goarch}.${archive_ext}"
-
-            mkdir -p "${pkg_dir}/bin"
-            if [ "$archive_ext" = "zip" ]; then
-              unzip -p "dist/${archive}" "${bin_name}" > "${pkg_dir}/bin/${bin_name}"
-            else
-              tar -xzf "dist/${archive}" -O "${bin_name}" > "${pkg_dir}/bin/${bin_name}"
-            fi
-            chmod +x "${pkg_dir}/bin/${bin_name}" 2>/dev/null || true
-            echo "  staged: ${pkg_dir}/bin/${bin_name}"
-          }
-
-          stage_platform darwin  arm64 agoraio-cli-darwin-arm64 agora     tar.gz
-          stage_platform darwin  amd64 agoraio-cli-darwin-x64   agora     tar.gz
-          stage_platform linux   arm64 agoraio-cli-linux-arm64  agora     tar.gz
-          stage_platform linux   amd64 agoraio-cli-linux-x64    agora     tar.gz
-          stage_platform windows amd64 agoraio-cli-win32-x64    agora.exe zip
-          stage_platform windows arm64 agoraio-cli-win32-arm64  agora.exe zip
-
-      - name: Stamp version into all package.json files
-        shell: bash
-        run: |
-          set -euo pipefail
-          version="${{ steps.ver.outputs.version }}"
-          echo "Stamping version: $version"
-
-          for pkg in \
-            packaging/npm/agoraio-cli-darwin-arm64 \
-            packaging/npm/agoraio-cli-darwin-x64 \
-            packaging/npm/agoraio-cli-linux-arm64 \
-            packaging/npm/agoraio-cli-linux-x64 \
-            packaging/npm/agoraio-cli-win32-x64 \
-            packaging/npm/agoraio-cli-win32-arm64; do
-            tmp=$(mktemp)
-            jq --arg v "$version" '.version = $v' "${pkg}/package.json" > "$tmp"
-            mv "$tmp" "${pkg}/package.json"
-          done
-
-          # Wrapper: stamp .version AND every optionalDependencies value to match.
-          tmp=$(mktemp)
-          jq --arg v "$version" '
-            .version = $v |
-            .optionalDependencies |= with_entries(.value = $v)
-          ' packaging/npm/agoraio-cli/package.json > "$tmp"
-          mv "$tmp" packaging/npm/agoraio-cli/package.json
-
-      - name: Prepare npm CLI
-        if: steps.mode.outputs.mode == 'publish'
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Trusted publishing requires npm CLI 11.5.1+.
-          npm install -g npm@latest
-          npm --version
-
-      - name: Publish platform packages
-        shell: bash
-        env:
-          PUBLISH_ARGS: ${{ steps.mode.outputs.publish_args }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -z "$PUBLISH_ARGS" ]; then
-            if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-              echo "::error::NPM_TOKEN is required to publish platform packages."
-              exit 1
-            fi
-            npm config set //registry.npmjs.org/:_authToken "${NODE_AUTH_TOKEN}"
-          fi
-
-          for pkg in \
-            packaging/npm/agoraio-cli-darwin-arm64 \
-            packaging/npm/agoraio-cli-darwin-x64 \
-            packaging/npm/agoraio-cli-linux-arm64 \
-            packaging/npm/agoraio-cli-linux-x64 \
-            packaging/npm/agoraio-cli-win32-x64 \
-            packaging/npm/agoraio-cli-win32-arm64; do
-            package_name="$(node -p "require('./${pkg}/package.json').name")"
-            package_version="$(node -p "require('./${pkg}/package.json').version")"
-            if [ -z "$PUBLISH_ARGS" ] && npm view "${package_name}@${package_version}" version >/dev/null 2>&1; then
-              echo "${package_name}@${package_version} is already published; skipping."
-              continue
-            fi
-            echo "Publishing $pkg ${PUBLISH_ARGS}"
-            if [ -n "$PUBLISH_ARGS" ]; then
-              npm publish "$pkg" --access public $PUBLISH_ARGS
-            else
-              npm publish "$pkg" --access public
-            fi
-          done
-
-      - name: Prepare npm for trusted publishing
-        if: steps.mode.outputs.mode == 'publish'
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Remove token auth so npm uses OIDC trusted publishing for the wrapper.
-          if [ -n "${NPM_CONFIG_USERCONFIG:-}" ] && [ -f "$NPM_CONFIG_USERCONFIG" ]; then
-            sed -i '/^\/\/registry\.npmjs\.org\/:_authToken=/d' "$NPM_CONFIG_USERCONFIG"
-          fi
-
-      - name: Publish wrapper package
-        shell: bash
-        env:
-          PUBLISH_ARGS: ${{ steps.mode.outputs.publish_args }}
-        run: |
-          set -euo pipefail
-          pkg="packaging/npm/agoraio-cli"
-          package_name="$(node -p "require('./${pkg}/package.json').name")"
-          package_version="$(node -p "require('./${pkg}/package.json').version")"
-          if [ -z "$PUBLISH_ARGS" ] && npm view "${package_name}@${package_version}" version >/dev/null 2>&1; then
-            echo "${package_name}@${package_version} is already published; skipping."
-            exit 0
-          fi
-          echo "Publishing $pkg ${PUBLISH_ARGS}"
-          if [ -n "$PUBLISH_ARGS" ]; then
-            npm publish "$pkg" --access public $PUBLISH_ARGS
-          else
-            npm publish "$pkg" --access public --provenance
-          fi
-
-      - name: Smoke test published wrapper
-        if: steps.mode.outputs.mode == 'publish'
-        shell: bash
-        env:
-          EXPECTED_VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          set -euo pipefail
-          # npm registry can take a minute to propagate after publish; retry with backoff.
-          attempt=0
-          max_attempts=6
-          delay=10
-          while : ; do
-            attempt=$((attempt + 1))
-            echo "Smoke test attempt ${attempt}/${max_attempts} (npx agoraio-cli@${EXPECTED_VERSION} --version)"
-            if output="$(npx --yes "agoraio-cli@${EXPECTED_VERSION}" --version 2>&1)"; then
-              echo "$output"
-              # CLI prints: "agora <version> (commit <sha>, built <date>)"
-              if echo "$output" | grep -qE "agora ${EXPECTED_VERSION}([[:space:]]|$|\()"; then
-                echo "::notice::Smoke test passed for agoraio-cli@${EXPECTED_VERSION}"
-                exit 0
-              else
-                echo "::warning::Output did not contain expected version string '${EXPECTED_VERSION}'."
-              fi
-            else
-              echo "Attempt failed: $output"
-            fi
-            if [ "$attempt" -ge "$max_attempts" ]; then
-              echo "::error::Smoke test failed after ${attempt} attempts."
-              exit 1
+          for delay in 2 4 8 16 32; do
+            if npx --yes --allow-scripts=agoraio-cli "agoraio-cli@$VERSION" version --json |
+                 jq -e --arg version "$VERSION" '.ok and .data.version == $version'; then
+              exit 0
             fi
             sleep "$delay"
-            delay=$((delay * 2))
           done
+          exit 1
 
   mirror-to-s3:
     name: Mirror release to S3

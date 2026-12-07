@@ -436,7 +436,7 @@ _No local flags. Inherited parent and global flags still apply; run `agora <comm
 
 ### `agora upgrade`
 
-Upgrade Agora CLI in place when installer-managed; otherwise print upgrade guidance
+Upgrade an installer-managed or global npm installation of Agora CLI
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|

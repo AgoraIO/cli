@@ -66,11 +66,11 @@ This catalog is the source of truth for stable codes. CI runs `make snapshot-err
 
 ### Self-update (`agora upgrade`)
 
-These codes only appear from the `agora upgrade` self-update path on installer-managed installs. Homebrew, npm, and other managed channels do not emit upgrade error codes — they always return `status: "manual"` with a manager-specific command.
+These codes cover the standalone and global npm upgrade paths. Other managed channels return `status: "manual"` with a manager-specific command.
 
 | Code | Exit | Meaning | Recovery |
 |------|------|---------|----------|
-| `UPGRADE_NETWORK_FAILED` | 1 | Could not query the GitHub API for the latest release. | Check connectivity; provide `GITHUB_TOKEN` if rate-limited. |
+| `UPGRADE_NETWORK_FAILED` | 1 | Could not resolve the latest release from GitHub or npm. | Check connectivity; provide `GITHUB_TOKEN` if rate-limited. |
 | `UPGRADE_DOWNLOAD_FAILED` | 1 | Could not download the release archive or `checksums.txt`. | Check connectivity; retry; pin a specific version in the release page if needed. |
 | `UPGRADE_CHECKSUM_FAILED` | 1 | The downloaded archive failed SHA-256 verification. | Do not continue; retry the download; inspect for a transparent proxy rewriting downloads. |
 | `UPGRADE_EXTRACT_FAILED` | 1 | The new binary could not be extracted from the archive. | File a bug with the archive contents. |
