@@ -1,7 +1,6 @@
 """Exercise npm's native command links in an isolated registry, prefix and cache."""
 
 import functools
-import hashlib
 import http.server
 import json
 import os
@@ -10,8 +9,6 @@ import shutil
 import subprocess
 import tempfile
 import threading
-import tarfile
-import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ROOT / "packaging/npm"
@@ -28,16 +25,14 @@ def exercise(directory, registry):
     commands = prefix if WINDOWS else prefix / "bin"
     env = dict(os.environ, npm_config_registry=registry, npm_config_audit="false",
                npm_config_cache=str(directory / "cache"), npm_config_fund="false",
-               AGORA_INSTALL_SOURCE="auto", RELEASES_DOWNLOAD_BASE_URL=registry + "/github",
-               S3_DOWNLOAD_BASE_URL=registry + "/mirror", AGORA_HOME=str(directory / "config"), AGORA_TELEMETRY_DISABLED="1")
+               AGORA_HOME=str(directory / "config"), AGORA_TELEMETRY_DISABLED="1")
     npm = shutil.which("npm.cmd" if WINDOWS else "npm")
 
     def run(*args, cwd=directory, environment=env):
         return subprocess.check_output(args, cwd=cwd, env=environment, text=True).strip()
 
     target = run("node", "-p", "process.platform + '-' + process.arch")
-    goos = run("go", "env", "GOOS")
-    goarch = run("go", "env", "GOARCH")
+    platform_package = "agoraio-cli-" + target
     binary = "agora.exe" if WINDOWS else "agora"
     native_env = dict(env, PATH=str(commands))
     if WINDOWS:
@@ -48,37 +43,32 @@ def exercise(directory, registry):
             return run(os.environ["ComSpec"], "/d", "/c", alias, *args, environment=environment)
         return run(commands / alias, *args, environment=environment)
 
-    metadata = {"name": "agoraio-cli", "versions": {}}
-    for version, source in (("0.0.0-test.1", "github"), ("0.0.0-test.2", "mirror")):
-        stage = directory / version
-        shutil.copytree(PACKAGES / "agoraio-cli", stage)
-        manifest_path = stage / "package.json"
-        manifest = json.loads(manifest_path.read_text())
-        manifest["version"] = version
-        manifest_path.write_text(json.dumps(manifest))
-        pack = json.loads(run(npm, "pack", "--json", "--pack-destination", directory, cwd=stage))[0]
-        assert {item["path"] for item in pack["files"]} == {"package.json", "install.cjs", "launcher.cmd"}
-        manifest["dist"] = dict(tarball=registry + "/" + pack["filename"], integrity=pack["integrity"])
-        metadata["versions"][version] = manifest
-        metadata["dist-tags"] = {"latest": version}
-        (directory / "agoraio-cli").write_text(json.dumps(metadata))
+    packages = {}
+    for version in ("0.0.0-test.1", "0.0.0-test.2"):
+        for name in (platform_package, "agoraio-cli"):
+            stage = directory / version / name
+            shutil.copytree(PACKAGES / name, stage)
+            manifest_path = stage / "package.json"
+            manifest = json.loads(manifest_path.read_text())
+            manifest["version"] = version
+            if name == platform_package:
+                (stage / "bin").mkdir(exist_ok=True)
+                run("go", "build", "-ldflags", "-X github.com/AgoraIO/cli/internal/cli.version=" + version,
+                    "-o", stage / "bin" / binary, ".", cwd=ROOT)
+                expected = {"package.json", "bin/" + binary}
+            else:
+                manifest["optionalDependencies"] = dict.fromkeys(manifest["optionalDependencies"], version)
+                expected = {"package.json", "install.cjs", "launcher.cmd"}
+            manifest_path.write_text(json.dumps(manifest))
+            pack = json.loads(run(npm, "pack", "--json", "--pack-destination", directory, cwd=stage))[0]
+            assert {item["path"] for item in pack["files"]} == expected
+            manifest["dist"] = dict(tarball=registry + "/" + pack["filename"], integrity=pack["integrity"])
+            metadata = packages.setdefault(name, {"name": name, "versions": {}})
+            metadata["versions"][version] = manifest
+            metadata["dist-tags"] = {"latest": version}
+            (directory / name).write_text(json.dumps(metadata))
 
-        release = directory / source / ("v" + version)
-        release.mkdir(parents=True)
-        run("go", "build", "-ldflags", "-X github.com/AgoraIO/cli/internal/cli.version=" + version,
-            "-o", stage / binary, ".", cwd=ROOT)
-        extension = "zip" if WINDOWS else "tar.gz"
-        archive = release / f"agora-cli_v{version}_{goos}_{goarch}.{extension}"
-        if WINDOWS:
-            with zipfile.ZipFile(archive, "w") as bundle:
-                bundle.write(stage / binary, binary)
-        else:
-            with tarfile.open(archive, "w:gz") as bundle:
-                bundle.add(stage / binary, arcname=binary)
-        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-        (release / "checksums.txt").write_text(f"{digest}  {archive.name}\n")
-
-        if source == "github":
+        if version == "0.0.0-test.1":
             run(npm, "install", "-g", "--prefix", prefix, "--allow-scripts=agoraio-cli", "agoraio-cli@" + version)
         else:
             # A different active npm prefix must never redirect this update.
@@ -118,13 +108,17 @@ def exercise(directory, registry):
     local = run(npm, "exec", "--yes", "--allow-scripts=agoraio-cli", "--package=agoraio-cli@" + version,
                 "--", "agora", "update", "--json", environment=dict(env, npm_config_cache=str(directory / "npx")))
     assert json.loads(local)["data"]["status"] == "manual"
-    # A bad checksum must fail before replacing an existing installation.
+    # Missing and mismatched binaries must fail before replacing the launcher.
     launcher = stage / "launcher.cmd"
     original = launcher.read_bytes()
-    (release / "checksums.txt").write_text("0" * 64 + f"  {archive.name}\n")
-    failed = subprocess.run(["node", "install.cjs"], cwd=stage, env=env, capture_output=True, text=True)
-    assert failed.returncode and "SHA-256 verification failed" in failed.stderr
-    assert launcher.read_bytes() == original and not list(stage.glob(".native-*"))
+    for reason in ("Missing ", "Expected "):
+        failed = subprocess.run(["node", "install.cjs"], cwd=stage, env=env, capture_output=True, text=True)
+        assert failed.returncode and reason in failed.stderr, failed.stderr
+        assert launcher.read_bytes() == original and not list(stage.glob(".native-*"))
+        if reason == "Missing ":
+            wrong_package = stage / "node_modules" / platform_package
+            wrong_package.mkdir(parents=True)
+            (wrong_package / "package.json").write_text(json.dumps({"name": platform_package, "version": "0.0.1"}))
     print(f"npm install, upgrade, native aliases, uninstall and npm exec passed on {target}")
 
 

@@ -19,9 +19,9 @@ The release workflow (`.github/workflows/release.yml`) then:
    - Docker images → GitHub Container Registry (`ghcr.io/{owner}/agora-cli`)
 
 2. **npm installer** (enabled with `NPM_PUBLISH_ENABLED=true`):
-   - Waits for the GitHub Release and the S3 mirror to finish.
-   - Publishes one version-matched installer, `agoraio-cli`, with provenance under the `next` tag using GitHub Actions trusted publishing.
-   - Verifies the published package with npx. At install time the package downloads the matching release archive and verifies SHA-256.
+   - Packs the six verified GitHub Release binaries into matching npm platform packages after GoReleaser succeeds.
+   - Publishes the platform packages using `NPM_TOKEN`, then publishes the version-matched wrapper, `agoraio-cli`, with provenance under the `next` tag using GitHub Actions trusted publishing.
+   - Verifies the published package with npx. npm installs the matching platform binary as an exact-version optional dependency.
 
 3. **Apt repository** job (triggered by the published release):
    - Downloads `.deb` files from the release
@@ -68,7 +68,7 @@ goreleaser release --snapshot --clean
 
 ## npm release readiness (currently paused)
 
-Tag publishing requires the repository variable `NPM_PUBLISH_ENABLED=true`. Before enabling it, use the workflow's `workflow_dispatch` dry-run against a synthetic version tag to validate npm packaging changes (metadata and tarball contents) without minting a real GitHub release:
+Tag publishing requires the repository variable `NPM_PUBLISH_ENABLED=true`. Before enabling it, use the workflow's `workflow_dispatch` dry-run against the latest published GitHub Release to validate npm packaging changes (metadata and tarball contents) without minting a real GitHub release:
 
 1. GitHub → Actions → Release → Run workflow → leave `dry_run` set to `true`.
 2. Inspect the job logs for what would be published, including provenance request and tarball contents.
@@ -83,6 +83,7 @@ Before tagging a real npm release, confirm:
 - [ ] The wrapper package has a **Trusted Publisher** configured on [npmjs.com](https://www.npmjs.com) (Package → Settings → Trusted Publisher → GitHub Actions):
   - Repository: `AgoraIO/cli`
   - Workflow filename: `release.yml`
+- [ ] `NPM_TOKEN` has publish access to all six platform packages.
 - [ ] The workflow has `id-token: write` permission (already set in `release.yml`); wrapper trusted publishing and provenance require it.
 - [ ] A `workflow_dispatch` dry-run on the current `main` succeeds end-to-end (validates packaging and tarball contents).
 - [ ] First publish should be a release-candidate tag (e.g. `v0.1.x-rc.1`) so an unexpected failure does not affect a "latest" tag in the registry.

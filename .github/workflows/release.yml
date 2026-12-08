@@ -96,12 +96,12 @@ jobs:
           COSIGN_YES: "true"
 
   publish-npm:
-    name: Publish npm installer
-    needs: [mirror-to-s3]
+    name: Publish npm packages
+    needs: [goreleaser]
     if: |
       always() && !cancelled() &&
       (github.event_name == 'workflow_dispatch' ||
-       (vars.NPM_PUBLISH_ENABLED == 'true' && needs.mirror-to-s3.result == 'success'))
+       (vars.NPM_PUBLISH_ENABLED == 'true' && needs.goreleaser.result == 'success'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -110,39 +110,55 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
-      - name: Package the installer
+      - name: Pack verified release binaries and wrapper
         id: pack
-        working-directory: packaging/npm/agoraio-cli
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            version="0.0.0-dryrun-${GITHUB_SHA::7}"
-          else
-            version="${GITHUB_REF_NAME#v}"
-          fi
-          npm version "$version" --no-git-tag-version --ignore-scripts
-          packed=$(npm pack --json)
-          echo "file=$(jq -r '.[0].filename' <<< "$packed")" >> "$GITHUB_OUTPUT"
-          echo "integrity=$(jq -r '.[0].integrity' <<< "$packed")" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Publish the installer
-        working-directory: packaging/npm/agoraio-cli
         shell: bash
         env:
-          VERSION: ${{ steps.pack.outputs.version }}
-          TARBALL: ${{ steps.pack.outputs.file }}
-          INTEGRITY: ${{ steps.pack.outputs.integrity }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          tag="$GITHUB_REF_NAME"
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            npm publish "./$TARBALL" --dry-run --tag next
-          elif published=$(npm view "agoraio-cli@$VERSION" dist.integrity); then
-            [[ "$published" == "$INTEGRITY" ]] || { echo "::error::Published tarball differs"; exit 1; }
-          else
-            npm publish "./$TARBALL" --provenance --access public --tag next
+            tag=$(gh release view --json tagName --jq .tagName)
           fi
+          gh release download "$tag" --dir "$RUNNER_TEMP/archives" \
+            --pattern 'agora-cli_*.tar.gz' --pattern 'agora-cli_*.zip' --pattern checksums.txt
+          scripts/pack-npm-release.sh "$tag" "$RUNNER_TEMP/archives" "$RUNNER_TEMP/npm-packages"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish platform packages before the wrapper
+        shell: bash
+        env:
+          PLATFORM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/npm-packages"
+          while read -r record; do
+            name=$(jq -r .name <<< "$record")
+            version=$(jq -r .version <<< "$record")
+            file=$(jq -r .filename <<< "$record")
+            expected=$(jq -r .integrity <<< "$record")
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              npm publish "./$file" --dry-run --access public --tag next
+              continue
+            fi
+            if published=$(npm view "$name@$version" dist.integrity); then
+              [[ "$published" == "$expected" ]] || { echo "::error::Published tarball differs: $name"; exit 1; }
+              continue
+            fi
+            if [[ "$name" == agoraio-cli ]]; then
+              npm publish "./$file" --provenance --access public --tag next
+            else
+              : "${PLATFORM_TOKEN:?NPM_TOKEN must have publish access to the six platform packages}"
+              printf '%s\n' '//registry.npmjs.org/:_authToken=${PLATFORM_TOKEN}' > "$RUNNER_TEMP/platform.npmrc"
+              NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/platform.npmrc" npm publish "./$file" --access public --tag next
+            fi
+            for delay in 2 4 8 16 32; do
+              published=$(npm view "$name@$version" dist.integrity) && [[ "$published" == "$expected" ]] && break
+              sleep "$delay"
+            done
+            [[ "$published" == "$expected" ]] || { echo "::error::Could not verify $name@$version"; exit 1; }
+          done < packages.ndjson
 
       - name: Verify the published installer
         if: github.event_name == 'push'
