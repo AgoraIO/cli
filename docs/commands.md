@@ -45,6 +45,7 @@ Authenticate with Agora Console
 |------|------|---------|-------------|
 | `--no-browser` | `bool` | — | print the login URL instead of auto-opening a browser |
 | `--region` | `string` | `global` | control plane region for login (global or cn) |
+| `--source` | `string` | — | login referral source (skill) |
 
 ### `agora auth logout`
 
@@ -130,6 +131,7 @@ Authenticate with Agora Console
 |------|------|---------|-------------|
 | `--no-browser` | `bool` | — | print the login URL instead of auto-opening a browser |
 | `--region` | `string` | `global` | control plane region for login (global or cn) |
+| `--source` | `string` | — | login referral source (skill) |
 
 ### `agora logout`
 

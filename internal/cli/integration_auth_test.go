@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,11 +22,14 @@ type loginBrowserResult struct {
 	err    error
 }
 
-func runLoginAndCaptureBrowser(t *testing.T, configHome string, oauth *fakeOAuthServer) (cliResult, loginBrowserResult) {
+func runLoginAndCaptureBrowser(t *testing.T, configHome string, oauth *fakeOAuthServer, loginArgs ...string) (cliResult, loginBrowserResult) {
 	t.Helper()
 	browser := loginBrowserResult{}
 	followed := false
-	result := runCLI(t, []string{"login", "--region", "global"}, cliRunOptions{env: map[string]string{
+	if len(loginArgs) == 0 {
+		loginArgs = []string{"login", "--region", "global"}
+	}
+	result := runCLI(t, loginArgs, cliRunOptions{env: map[string]string{
 		"XDG_CONFIG_HOME":         configHome,
 		"AGORA_OAUTH_BASE_URL":    oauth.baseURL,
 		"AGORA_OAUTH_CLIENT_ID":   "test-public-client",
@@ -136,6 +140,36 @@ func TestCLILoginAndWhoAmI(t *testing.T) {
 	}
 	if data["region"] != "cn" {
 		t.Fatalf("expected persisted auth region cn, got %v", data["region"])
+	}
+}
+
+func TestCLILoginReferralSource(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		args   []string
+		tagged bool
+	}{
+		{"direct login", []string{"login"}, false},
+		{"skill login", []string{"login", "--source", "skill"}, true},
+		{"skill auth alias with manual browser", []string{"auth", "login", "--source", "skill", "--no-browser", "--region", "cn"}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			oauth := newFakeOAuthServer()
+			defer oauth.server.Close()
+			result, _ := runLoginAndCaptureBrowser(t, t.TempDir(), oauth, tc.args...)
+			if result.exitCode != 0 || len(oauth.authorizeRawQueries) != 1 {
+				t.Fatalf("login failed: %s", result.stderr)
+			}
+			q, err := url.ParseQuery(oauth.authorizeRawQueries[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			for key, want := range map[string]string{"utm_source": "skill", "utm_medium": "referral", "utm_campaign": "connector", "utm_content": "cli_login_v1"} {
+				if tc.tagged && q.Get(key) != want || !tc.tagged && q.Has(key) {
+					t.Errorf("%s: got %q (skill login: %t)", key, q.Get(key), tc.tagged)
+				}
+			}
+		})
 	}
 }
 

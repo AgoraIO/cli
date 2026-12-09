@@ -31,10 +31,14 @@ const (
 	defaultOAuthScope    = "basic_info,console"
 )
 
-func (a *App) login(noBrowser bool, region string, progress progressEmitter) (map[string]any, error) {
+func (a *App) login(noBrowser bool, region, source string, progress progressEmitter) (map[string]any, error) {
 	loginRegion, err := normalizeLoginRegion(region)
 	if err != nil {
 		return nil, err
+	}
+
+	if source != "" && source != "skill" {
+		return nil, errors.New("--source must be skill when specified")
 	}
 
 	config := a.oauthConfigForRegion(loginRegion)
@@ -63,6 +67,12 @@ func (a *App) login(noBrowser bool, region string, progress progressEmitter) (ma
 	defer callback.Close()
 	u, _ := url.Parse(config.AuthorizeURL)
 	q := u.Query()
+	if source == "skill" {
+		q.Set("utm_source", source)
+		q.Set("utm_medium", "referral")
+		q.Set("utm_campaign", "connector")
+		q.Set("utm_content", "cli_login_v1")
+	}
 	q.Set("response_type", "code")
 	q.Set("client_id", config.ClientID)
 	q.Set("redirect_uri", callback.RedirectURI)
@@ -688,7 +698,7 @@ func (a *App) promptForLogin() error {
 		if _, err := fmt.Fprintln(os.Stderr, "This command requires an Agora account. Continuing without prompting because --yes is set."); err != nil {
 			return err
 		}
-		_, err := a.login(false, a.loginPromptRegion(), nil)
+		_, err := a.login(false, a.loginPromptRegion(), "", nil)
 		return err
 	}
 	if _, err := fmt.Fprintln(os.Stderr, "This command requires an Agora account."); err != nil {
@@ -703,7 +713,7 @@ func (a *App) promptForLogin() error {
 	}
 	// Interactive auth prompt path is pretty-only by construction
 	// (shouldPromptForLogin gates JSON/CI), so no progress emitter is needed.
-	_, err = a.login(false, a.loginPromptRegion(), nil)
+	_, err = a.login(false, a.loginPromptRegion(), "", nil)
 	return err
 }
 
