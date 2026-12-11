@@ -322,18 +322,19 @@ func (a *App) buildOpenCommand() *cobra.Command {
 
 func (a *App) buildLoginCommand(use string) *cobra.Command {
 	var noBrowser bool
-	var region string
+	var region, source string
 	cmd := &cobra.Command{
 		Use:   use,
 		Short: "Authenticate with Agora Console",
 		Long:  "Open an OAuth login flow in the browser and store the local Agora session for future CLI commands.",
 		Example: example(`
   agora login
+  agora login --source skill
   agora login --no-browser
   agora login --region cn
 `),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			data, err := a.login(noBrowser, region, jsonProgressFor(a, cmd, use))
+			data, err := a.login(noBrowser, region, source, jsonProgressFor(a, cmd, use))
 			if err != nil {
 				return err
 			}
@@ -341,6 +342,7 @@ func (a *App) buildLoginCommand(use string) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&noBrowser, "no-browser", false, "print the login URL instead of auto-opening a browser")
+	cmd.Flags().StringVar(&source, "source", "", "login referral source sent as utm_source (e.g. skill or dsh)")
 	cmd.Flags().StringVar(&region, "region", "global", "control plane region for login (global or cn)")
 	return cmd
 }

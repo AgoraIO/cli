@@ -838,6 +838,38 @@ func TestWaitForOAuthCallbackAcceptsIPv4WhenRedirectUsesLocalhost(t *testing.T) 
 	}
 }
 
+// Hold an HTTP response open across Close to exercise the window between the
+// callback signaling completion and net/http finishing the browser response.
+func TestOAuthCallbackCloseDrainsBrowserResponse(t *testing.T) {
+	draining := make(chan struct{})
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, "<html>")
+		w.(http.Flusher).Flush()
+		select {
+		case <-draining:
+			_, _ = io.WriteString(w, "done</html>")
+		case <-r.Context().Done():
+		}
+	}))
+	server.Config.RegisterOnShutdown(func() { close(draining) })
+	server.Start()
+	defer server.Close()
+
+	resp, err := server.Client().Get(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	callback := callbackServer{server: server.Config}
+	if err := callback.Close(); err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil || string(body) != "<html>done</html>" {
+		t.Fatalf("incomplete browser response: %q, err=%v", body, err)
+	}
+}
+
 func TestOAuthCallbackFailureAndDuplicateDoNotBlock(t *testing.T) {
 	server, err := waitForOAuthCallback("expected-state", time.Second)
 	if err != nil {
