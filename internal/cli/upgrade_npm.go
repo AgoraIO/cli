@@ -55,7 +55,7 @@ func runNpm(ctx context.Context, prefix string, args ...string) ([]byte, error) 
 			return nil, err
 		}
 		entry := filepath.Join(filepath.Dir(shim), "node_modules", "npm", "bin", "npm-cli.js")
-		cmd = exec.CommandContext(ctx, "node", append([]string{entry}, args...)...)
+		cmd = exec.CommandContext(ctx, "node", append([]string{"--", entry}, args...)...)
 	} else {
 		cmd = exec.CommandContext(ctx, "npm", args...)
 	}

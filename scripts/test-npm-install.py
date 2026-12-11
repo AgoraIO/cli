@@ -26,7 +26,8 @@ def exercise(directory, registry):
     commands = prefix if WINDOWS else prefix / "bin"
     env = dict(os.environ, npm_config_registry=registry, npm_config_audit="false",
                npm_config_cache=str(directory / "cache"), npm_config_fund="false",
-               AGORA_HOME=str(directory / "config"), AGORA_TELEMETRY_DISABLED="1")
+               AGORA_HOME=str(directory / "config"), AGORA_TELEMETRY_DISABLED="1",
+               PATH=str(commands) + os.pathsep + os.environ["PATH"])
     npm = shutil.which("npm.cmd" if WINDOWS else "npm")
 
     def run(*args, cwd=directory, environment=env):
@@ -42,7 +43,7 @@ def exercise(directory, registry):
     def invoke(alias, *args, environment=native_env):
         if WINDOWS:
             return run(os.environ["ComSpec"], "/d", "/c", alias, *args, environment=environment)
-        return run(commands / alias, *args, environment=environment)
+        return run(alias, *args, environment=environment)
 
     packages = {}
     for version in ("0.0.0-test.1", "0.0.0-test.2"):
@@ -85,8 +86,7 @@ def exercise(directory, registry):
             assert blocked["ciBlocked"] and blocked["status"] == "manual"
             failure = subprocess.run([os.environ["ComSpec"], "/d", "/c", "agora", "update", "--json"]
                                      if WINDOWS else [commands / "agora", "update", "--json"],
-                                     env=dict(upgrade_env, PATH=str(commands) + os.pathsep + env["PATH"],
-                                              npm_config_ignore_scripts="true"),
+                                     env=dict(upgrade_env, npm_config_ignore_scripts="true"),
                                      cwd=directory, capture_output=True, text=True)
             assert failure.returncode and json.loads(failure.stdout)["error"]["code"] == "UPGRADE_INSTALL_FAILED"
             assert json.loads(invoke("agora", "version", "--json"))["data"]["version"] == "0.0.0-test.1"
