@@ -147,11 +147,13 @@ func TestCLILoginReferralSource(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		args   []string
-		tagged bool
+		source string
 	}{
-		{"direct login", []string{"login"}, false},
-		{"skill login", []string{"login", "--source", "skill"}, true},
-		{"skill auth alias with manual browser", []string{"auth", "login", "--source", "skill", "--no-browser", "--region", "cn"}, true},
+		{"direct login", []string{"login"}, ""},
+		{"empty source", []string{"login", "--source="}, ""},
+		{"skill login", []string{"login", "--source", "skill"}, "skill"},
+		{"dsh auth login with manual browser", []string{"auth", "login", "--source", "dsh", "--no-browser", "--region", "cn"}, "dsh"},
+		{"custom source", []string{"login", "--source", "partner & community"}, "partner & community"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			oauth := newFakeOAuthServer()
@@ -164,9 +166,13 @@ func TestCLILoginReferralSource(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for key, want := range map[string]string{"utm_source": "skill", "utm_medium": "referral", "utm_campaign": "connector", "utm_content": "cli_login_v1"} {
-				if tc.tagged && q.Get(key) != want || !tc.tagged && q.Has(key) {
-					t.Errorf("%s: got %q (skill login: %t)", key, q.Get(key), tc.tagged)
+			for key, want := range map[string]string{"utm_source": tc.source, "utm_medium": "referral", "utm_campaign": "connector", "utm_content": "cli_login_v1"} {
+				if tc.source == "" {
+					if q.Has(key) {
+						t.Errorf("unexpected %s in direct login", key)
+					}
+				} else if got := q.Get(key); got != want {
+					t.Errorf("%s: got %q, want %q", key, got, want)
 				}
 			}
 		})

@@ -37,10 +37,6 @@ func (a *App) login(noBrowser bool, region, source string, progress progressEmit
 		return nil, err
 	}
 
-	if source != "" && source != "skill" {
-		return nil, errors.New("--source must be skill when specified")
-	}
-
 	config := a.oauthConfigForRegion(loginRegion)
 	pair, err := generatePKCE()
 	if err != nil {
@@ -67,7 +63,7 @@ func (a *App) login(noBrowser bool, region, source string, progress progressEmit
 	defer callback.Close()
 	u, _ := url.Parse(config.AuthorizeURL)
 	q := u.Query()
-	if source == "skill" {
+	if source != "" {
 		q.Set("utm_source", source)
 		q.Set("utm_medium", "referral")
 		q.Set("utm_campaign", "connector")

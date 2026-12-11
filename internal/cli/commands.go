@@ -342,7 +342,7 @@ func (a *App) buildLoginCommand(use string) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&noBrowser, "no-browser", false, "print the login URL instead of auto-opening a browser")
-	cmd.Flags().StringVar(&source, "source", "", "login referral source (skill)")
+	cmd.Flags().StringVar(&source, "source", "", "login referral source sent as utm_source (e.g. skill or dsh)")
 	cmd.Flags().StringVar(&region, "region", "global", "control plane region for login (global or cn)")
 	return cmd
 }
