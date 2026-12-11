@@ -118,8 +118,7 @@ release:
   prerelease: auto
   make_latest: true
 
-# Homebrew tap / Scoop bucket coming soon...
-# Releases ship archives + checksums for install.sh / install.ps1.
+# The Homebrew formula and standalone installers consume the release archives and checksums.
 
 # ---------------------------------------------------------------------------
 # Linux packages (.deb, .rpm, .apk)

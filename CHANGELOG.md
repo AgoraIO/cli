@@ -15,6 +15,8 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+- Add a Homebrew formula for macOS and Linux that installs the prebuilt Agora CLI.
+
 ## [0.2.12] - 2026-12-02
 
 ### Changed
