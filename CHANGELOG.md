@@ -15,6 +15,8 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+- Distribute the native CLI through an npm wrapper and six platform-specific binary packages. Global npm installs support `agora update` and read-only `agora update --check` against the npm registry.
+
 ## [0.2.12] - 2026-12-02
 
 ### Changed

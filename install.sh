@@ -1338,10 +1338,11 @@ main() {
   need_cmd grep
   need_cmd sed
   need_cmd uname
-  if [ "$OS" = "windows" ]; then
-    need_cmd unzip
-  else
-    need_cmd tar
+  if [ "$DRY_RUN" = "0" ]; then
+    case "$ARCHIVE_EXT" in
+      zip) need_cmd unzip ;;
+      tar.gz) need_cmd tar ;;
+    esac
   fi
 
   TMP=$(mktemp -d)
