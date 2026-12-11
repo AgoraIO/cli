@@ -13,8 +13,9 @@ version=${tag#v}
 pack() {
   local pkg=$1 required=$2
   (cd "$stage/$pkg" && npm pack --json --pack-destination "$output") |
-    jq -cer --arg file "$required" '
-      .[0] | select(any(.files[]; .path == $file and .size > 0)) |
+    jq -cer --arg pkg "$pkg" --arg version "$version" --arg file "$required" '
+      select(length == 1) | if type == "array" then .[0] else .[$pkg] end |
+      select(.name == $pkg and .version == $version and any(.files[]; .path == $file and .size > 0)) |
       {name, version, filename, integrity}'
 }
 

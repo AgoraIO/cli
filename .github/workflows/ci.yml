@@ -443,12 +443,13 @@ jobs:
           }
 
   npm-install:
-    name: Native npm installation (${{ matrix.os }})
+    name: Native npm installation (${{ matrix.os }}, npm ${{ matrix.npm }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2025, windows-11-arm]
+        npm: [11, 12]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -458,4 +459,9 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
+      - run: npm install --global npm@${{ matrix.npm }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install jsonschema==4.26.0
       - run: python scripts/test-npm-install.py

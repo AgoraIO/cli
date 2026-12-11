@@ -64,6 +64,19 @@ func runNpm(ctx context.Context, prefix string, args ...string) ([]byte, error) 
 	return cmd.Output()
 }
 
+// npm 11 returns a string for a single version. npm 12 may wrap it in an array.
+func parseNpmVersion(out []byte) (string, bool) {
+	var version string
+	if err := json.Unmarshal(out, &version); err != nil {
+		var versions []string
+		if err := json.Unmarshal(out, &versions); err != nil || len(versions) != 1 {
+			return "", false
+		}
+		version = versions[0]
+	}
+	return version, semver.IsValid("v" + version)
+}
+
 func updateNpm(prefix, exePath, current string, check bool, result map[string]any) (map[string]any, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
@@ -72,8 +85,8 @@ func updateNpm(prefix, exePath, current string, check bool, result map[string]an
 	if err != nil {
 		return nil, &cliError{Message: fmt.Sprintf("could not query the npm registry for agoraio-cli: %v", err), Code: "UPGRADE_NETWORK_FAILED"}
 	}
-	var latest string
-	if json.Unmarshal(out, &latest) != nil || !semver.IsValid("v"+latest) {
+	latest, valid := parseNpmVersion(out)
+	if !valid {
 		return nil, &cliError{Message: "npm returned an invalid latest version for agoraio-cli", Code: "UPGRADE_NETWORK_FAILED"}
 	}
 	result["latestVersion"] = latest

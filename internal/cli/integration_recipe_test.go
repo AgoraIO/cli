@@ -11,6 +11,46 @@ import (
 	"testing"
 )
 
+func newToolCallingRecipeCatalog(t *testing.T) string {
+	t.Helper()
+	recipeRepo := createLocalGitRepo(t, map[string]string{
+		"README.md":           "# Tool Calling\n",
+		"server/.env.example": "AGORA_APP_ID=\nAGORA_APP_CERTIFICATE=\nCUSTOM_LLM_URL=\n",
+	})
+	recipes := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/recipes/tool-calling" {
+			http.NotFound(w, r)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"schemaVersion": 1,
+			"recipe": map[string]any{
+				"slug":          "tool-calling",
+				"title":         "Tool Calling",
+				"mainRepoUrl":   recipeRepo,
+				"recipeUrl":     "https://recipes.agora.io/recipes/tool-calling",
+				"recipeRawUrl":  "https://example.com/RECIPE.md",
+				"primaryPrompt": "Follow the official recipe.",
+				"type":          "ai",
+				"official":      true,
+				"cli": map[string]any{
+					"projectType": "python",
+					"env": map[string]any{
+						"examplePath":       "server/.env.example",
+						"targetPath":        "server/.env.local",
+						"appIdKey":          "AGORA_APP_ID",
+						"appCertificateKey": "AGORA_APP_CERTIFICATE",
+					},
+					"installCommand": "bun run setup",
+					"runCommand":     "bun run dev",
+				},
+			},
+		})
+	}))
+	t.Cleanup(recipes.Close)
+	return recipes.URL + "/api/v1"
+}
+
 func TestCLIInitFromOfficialRecipeUsesCatalogEnvContract(t *testing.T) {
 	for _, transport := range []string{"cli", "mcp"} {
 		for _, tc := range []struct {
@@ -36,44 +76,10 @@ func TestCLIInitFromOfficialRecipeUsesCatalogEnvContract(t *testing.T) {
 					api.projects[project.ProjectID] = &project
 				}
 
-				recipeRepo := createLocalGitRepo(t, map[string]string{
-					"README.md":           "# Tool Calling\n",
-					"server/.env.example": "AGORA_APP_ID=\nAGORA_APP_CERTIFICATE=\nCUSTOM_LLM_URL=\n",
-				})
-				recipes := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					if r.URL.Path != "/api/v1/recipes/tool-calling" {
-						http.NotFound(w, r)
-						return
-					}
-					_ = json.NewEncoder(w).Encode(map[string]any{
-						"schemaVersion": 1,
-						"recipe": map[string]any{
-							"slug":          "tool-calling",
-							"title":         "Tool Calling",
-							"mainRepoUrl":   recipeRepo,
-							"recipeUrl":     "https://recipes.agora.io/recipes/tool-calling",
-							"recipeRawUrl":  "https://example.com/RECIPE.md",
-							"primaryPrompt": "Follow the official recipe.",
-							"type":          "ai",
-							"official":      true,
-							"cli": map[string]any{
-								"projectType": "python",
-								"env": map[string]any{
-									"examplePath":       "server/.env.example",
-									"targetPath":        "server/.env.local",
-									"appIdKey":          "AGORA_APP_ID",
-									"appCertificateKey": "AGORA_APP_CERTIFICATE",
-								},
-								"installCommand": "bun run setup",
-								"runCommand":     "bun run dev",
-							},
-						},
-					})
-				}))
-				defer recipes.Close()
+				recipesURL := newToolCallingRecipeCatalog(t)
 
 				targetDir := filepath.Join(rootDir, "tool-demo")
-				commonEnv := map[string]string{"AGORA_HOME": "", "XDG_CONFIG_HOME": configHome, "AGORA_API_BASE_URL": api.baseURL, "AGORA_RECIPES_BASE_URL": recipes.URL + "/api/v1", "AGORA_LOG_LEVEL": "error"}
+				commonEnv := map[string]string{"AGORA_HOME": "", "XDG_CONFIG_HOME": configHome, "AGORA_API_BASE_URL": api.baseURL, "AGORA_RECIPES_BASE_URL": recipesURL, "AGORA_LOG_LEVEL": "error"}
 				collector, readEvents := analyticsRecorder(t)
 				commonEnv["AGORA_TELEMETRY_URL"] = collector.URL
 				commonEnv["DO_NOT_TRACK"] = ""

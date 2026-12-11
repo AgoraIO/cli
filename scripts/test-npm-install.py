@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 
@@ -60,7 +61,10 @@ def exercise(directory, registry):
                 manifest["optionalDependencies"] = dict.fromkeys(manifest["optionalDependencies"], version)
                 expected = {"package.json", "install.cjs", "launcher.cmd"}
             manifest_path.write_text(json.dumps(manifest))
-            pack = json.loads(run(npm, "pack", "--json", "--pack-destination", directory, cwd=stage))[0]
+            packed = json.loads(run(npm, "pack", "--json", "--pack-destination", directory, cwd=stage))
+            assert len(packed) == 1, packed
+            pack = packed[0] if isinstance(packed, list) else packed[name]
+            assert (pack["name"], pack["version"]) == (name, version), pack
             assert {item["path"] for item in pack["files"]} == expected
             manifest["dist"] = dict(tarball=registry + "/" + pack["filename"], integrity=pack["integrity"])
             metadata = packages.setdefault(name, {"name": name, "versions": {}})
@@ -102,6 +106,9 @@ def exercise(directory, registry):
     for alias in ("agora", "agoraio-cli"):
         for suffix in ("", ".cmd", ".ps1"):
             assert not os.path.lexists(commands / (alias + suffix))
+    subprocess.run(["go", "test", "-tags=npm_e2e", "-count=1", "-run", "^TestPackagedNPXRecipe$", "./internal/cli"],
+                   cwd=ROOT, check=True, env=dict(env, npm_config_prefix=str(prefix),
+                                                  NPM_TEST_PYTHON=sys.executable, NPM_TEST_VERSION=version))
     result = run(npm, "exec", "--yes", "--allow-scripts=agoraio-cli", "--package=agoraio-cli@" + version,
                  "--", "agora", "version", "--json", environment=dict(env, npm_config_cache=str(directory / "npx")))
     assert json.loads(result)["data"]["version"] == version
@@ -119,7 +126,7 @@ def exercise(directory, registry):
             wrong_package = stage / "node_modules" / platform_package
             wrong_package.mkdir(parents=True)
             (wrong_package / "package.json").write_text(json.dumps({"name": platform_package, "version": "0.0.1"}))
-    print(f"npm install, upgrade, native aliases, uninstall and npm exec passed on {target}")
+    print(f"npm install, upgrade, native aliases, uninstall, npx recipe init and npm exec passed on {target}")
 
 
 if __name__ == "__main__":
