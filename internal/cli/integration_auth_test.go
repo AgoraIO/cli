@@ -69,48 +69,15 @@ func TestCLILoginAndWhoAmI(t *testing.T) {
 	configHome := t.TempDir()
 	oauth := newFakeOAuthServer()
 	defer oauth.server.Close()
-	browserBody := ""
-	browserStatus := 0
-	followed := false
-
-	result := runCLI(t, []string{"login", "--region", "cn"}, cliRunOptions{env: map[string]string{
-		"XDG_CONFIG_HOME":         configHome,
-		"AGORA_OAUTH_BASE_URL":    oauth.baseURL,
-		"AGORA_OAUTH_CLIENT_ID":   "test-public-client",
-		"AGORA_OAUTH_SCOPE":       "basic_info,console",
-		"AGORA_BROWSER_AUTO_OPEN": "0",
-		"AGORA_LOGIN_TIMEOUT_MS":  "2000",
-		"AGORA_LOG_LEVEL":         "error",
-		"AGORA_DEBUG":             "0",
-	}, onStderr: func(stderr string) bool {
-		if followed {
-			return false
-		}
-		u := parseAuthURL(stderr)
-		if u == "" {
-			return false
-		}
-		followed = true
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-		resp, err := http.DefaultClient.Do(req)
-		if err == nil {
-			body, readErr := io.ReadAll(resp.Body)
-			if readErr != nil {
-				return false
-			}
-			browserBody = string(body)
-			browserStatus = resp.StatusCode
-			resp.Body.Close()
-		}
-		return err == nil
-	}})
+	result, browser := runLoginAndCaptureBrowser(t, configHome, oauth, "login", "--region", "cn")
 	if result.exitCode != 0 {
 		t.Fatalf("expected exit 0, got %d stderr=%s", result.exitCode, result.stderr)
 	}
-	if browserStatus != http.StatusOK || !strings.Contains(browserBody, "认证成功") || !strings.Contains(browserBody, `aria-label="声网"`) {
-		t.Fatalf("expected localized CN success page, got status=%d body=%s", browserStatus, browserBody)
+	if browser.err != nil {
+		t.Fatalf("reading OAuth callback response: %v", browser.err)
+	}
+	if browser.status != http.StatusOK || !strings.Contains(browser.body, "认证成功") || !strings.Contains(browser.body, `aria-label="声网"`) {
+		t.Fatalf("expected localized CN success page, got status=%d body=%s", browser.status, browser.body)
 	}
 
 	status := runCLI(t, []string{"whoami", "--json"}, cliRunOptions{env: map[string]string{

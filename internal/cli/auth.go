@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -471,9 +472,13 @@ func (c *callbackServer) complete(result callbackResult) error {
 }
 
 func (c *callbackServer) Close() error {
-	var firstErr error
-	if err := c.server.Close(); err != nil {
-		firstErr = err
+	// net/http finishes the browser response after the callback handler returns.
+	// Give active handlers time to drain, even if the OAuth deadline has passed.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	firstErr := c.server.Shutdown(ctx)
+	if firstErr != nil {
+		_ = c.server.Close()
 	}
 	for _, listener := range c.listeners {
 		if err := listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) && firstErr == nil {
