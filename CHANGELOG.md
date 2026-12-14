@@ -19,7 +19,7 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ### Added
 
-- Add `--source` to `agora login` and `agora auth login`. Use `--source skill` or `--source dsh` to include the referral source and campaign parameters in the SSO authorization URL ([#94](https://github.com/AgoraIO/cli/pull/94)).
+- Add `--source <source>` to `agora login` and `agora auth login`. The CLI passes any non-empty value as `utm_source` and includes the campaign parameters in the SSO authorization URL ([#94](https://github.com/AgoraIO/cli/pull/94)).
 
 ### Changed
 
@@ -29,6 +29,7 @@ Earlier entries pre-date this convention and only carry their version's compare 
 ### Fixed
 
 - Let the OAuth callback finish sending the login result to the browser before shutting down the local server ([#94](https://github.com/AgoraIO/cli/pull/94)).
+- Use the built-in Windows `tar.exe` to extract `agora.exe` when `unzip` is unavailable in Git Bash, MSYS2, or Cygwin ([#97](https://github.com/AgoraIO/cli/pull/97)).
 - Fix the README link to the Markdown documentation mirror ([#93](https://github.com/AgoraIO/cli/pull/93)).
 
 ## [0.2.12] - 2026-12-02
