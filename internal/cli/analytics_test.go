@@ -86,6 +86,7 @@ func TestAnalyticsInstallationPrivacyAndStages(t *testing.T) {
 	a := analyticsTestApp(t, server.URL)
 	a.osEnv = map[string]string{"CLAUDECODE": "1", "CLAUDE_CODE_ENTRYPOINT": "cli", "ANTHROPIC_MODEL": "private-model", "SECRET_TOKEN": "private-token"}
 	op := a.beginAnalytics("init", "shell")
+	op.startInit("", "")
 	op.source("recipe", "hotel-reception")
 	op.beginStage("clone")
 	op.finish(&cliError{Code: "RECIPE_NOT_FOUND", Message: "private-token /private/home/project"})
@@ -168,15 +169,21 @@ func TestAnalyticsRecipeInitAttributionAndLocalValidation(t *testing.T) {
 				}
 
 				events := waitAnalytics(t, read, func(events []analyticsEvent) bool {
-					return len(events) > 0 && events[len(events)-1].Event == "cli_init_completed"
+					return slices.ContainsFunc(events, func(e analyticsEvent) bool { return e.Event == "cli_init_started" }) &&
+						slices.ContainsFunc(events, func(e analyticsEvent) bool { return e.Event == "cli_init_completed" })
 				})
+				slices.SortFunc(events, func(a, b analyticsEvent) int { return a.Timestamp.Compare(b.Timestamp) })
 				first, last := events[0], events[len(events)-1]
 				if first.Event != "cli_init_started" || first.OperationID != last.OperationID {
 					t.Fatalf("unexpected init lifecycle: %+v", events)
 				}
 				for _, event := range []analyticsEvent{first, last} {
+					expectedID := wantID
+					if event.Event == "cli_init_started" {
+						expectedID = nil // The catalog hasn't confirmed the slug yet.
+					}
 					p := event.Properties
-					if p["source_type"] != "recipe" || p["source_id"] != wantID || p["recipe_id"] != wantID {
+					if p["source_type"] != "recipe" || p["source_id"] != expectedID || p["recipe_id"] != expectedID {
 						t.Errorf("unexpected recipe attribution for %s: %v", event.Event, p)
 					}
 				}
@@ -189,6 +196,48 @@ func TestAnalyticsRecipeInitAttributionAndLocalValidation(t *testing.T) {
 					t.Error("expected source resolution to succeed before local validation")
 				}
 			})
+		}
+	}
+}
+
+func TestInitBindingOnlyUsesValidFullOperation(t *testing.T) {
+	id := analyticsUUID()
+	for _, tc := range []struct {
+		op   *analyticsOperation
+		want string
+	}{
+		{nil, ""},
+		{&analyticsOperation{command: "init", mode: analyticsModeFull, id: id}, id},
+		{&analyticsOperation{command: "init", mode: analyticsModeFull}, ""},
+		{&analyticsOperation{command: "init", mode: analyticsModeFull, id: "invalid"}, ""},
+		{&analyticsOperation{command: "init", mode: analyticsModeAggregate, id: id}, ""},
+		{&analyticsOperation{command: "init", mode: analyticsModeOff, id: id}, ""},
+		{&analyticsOperation{command: "project create", mode: analyticsModeFull, id: id}, ""},
+	} {
+		if got := tc.op.bindingOperationID(); got != tc.want {
+			t.Errorf("binding operation ID = %q, want %q", got, tc.want)
+		}
+	}
+}
+
+func TestOptionalBindingOperationIDIsBestEffort(t *testing.T) {
+	id := analyticsUUID()
+	for _, value := range []any{nil, 42, "bad", id} {
+		root := t.TempDir()
+		fields := map[string]any{"projectId": "existing"}
+		if value != nil {
+			fields["operationId"] = value
+		}
+		if err := writeSecureJSON(resolveLocalProjectFile(root), fields); err != nil {
+			t.Fatal(err)
+		}
+		binding, err := loadLocalProjectBinding(root)
+		want := ""
+		if value == id {
+			want = id
+		}
+		if err != nil || binding.ProjectID != "existing" || binding.OperationID != want {
+			t.Fatalf("operationId %v changed normal project lookup: %+v %v", value, binding, err)
 		}
 	}
 }
@@ -213,6 +262,7 @@ func TestAnalyticsOptOutAndEndpointSafety(t *testing.T) {
 				a.env[key] = "0"
 			}
 			op := a.beginAnalytics("init", "shell")
+			op.startInit("", "")
 			if op != nil {
 				op.finish(nil)
 				t.Fatal("disabled transport created an operation")
@@ -281,6 +331,7 @@ func TestAnalyticsNetworkFailureIsBounded(t *testing.T) {
 	a := analyticsTestApp(t, server.URL)
 	start := time.Now()
 	op := a.beginAnalytics("init", "shell")
+	op.startInit("", "")
 	op.finish(errors.New("private error"))
 	if time.Since(start) > 1500*time.Millisecond {
 		t.Fatal("analytics delayed command beyond bounded flush")
@@ -603,6 +654,7 @@ func TestAnalyticsPolicySnapshotForRunningOperation(t *testing.T) {
 		t.Fatal(err)
 	}
 	op := a.beginAnalytics("init", "mcp")
+	op.startInit("", "")
 	cfg := state.Config
 	cfg.TelemetryEnabled = false
 	if err := writeSecureJSON(state.ConfigFilePath, cfg); err != nil {

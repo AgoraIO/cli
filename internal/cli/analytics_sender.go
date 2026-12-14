@@ -23,11 +23,6 @@ const analyticsMCPDrainTimeout = time.Second
 
 const analyticsBatchEnvelope = `{"events":[]}`
 
-// analyticsStartAttributionReserve is the largest JSON growth of
-// cli_init_started when flush copies source attribution onto it: the longest
-// source_type value plus source_id and recipe_id at their 100-byte maximum.
-var analyticsStartAttributionReserve = len(`,"source_type":"quickstart","source_id":"` + strings.Repeat("x", 100) + `","recipe_id":"` + strings.Repeat("x", 100) + `"`)
-
 type analyticsBatch struct {
 	Events []analyticsEvent `json:"events"`
 }
@@ -40,8 +35,6 @@ func (op *analyticsOperation) submit(event analyticsEvent) {
 	if err != nil {
 		return
 	}
-	// batchBytes starts at the envelope plus any reserved cli_init_started
-	// event, so an accepted event always fits once flush prepends the start.
 	size := op.batchBytes
 	if len(op.events) > 0 {
 		size++ // comma between events
@@ -49,14 +42,14 @@ func (op *analyticsOperation) submit(event analyticsEvent) {
 	size += len(body)
 	op.batchBytes = size
 	if size > analyticsRequestLimit {
-		// Drop an oversized operation as a whole rather than send a partial lifecycle.
+		// Drop the entire oversized batch.
 		op.events = nil
 		return
 	}
 	op.events = append(op.events, json.RawMessage(body))
 }
 
-// flush hands the finished operation's batch to a sender. Shell commands
+// flush hands the current batch to a sender. Shell commands
 // exit right after finishing, so they hand off to a detached subprocess that
 // outlives them. `mcp serve` is long-lived, so it sends from a goroutine in
 // process instead of spawning one subprocess per tool call. Both paths use
@@ -73,36 +66,17 @@ func (op *analyticsOperation) flush() {
 	spawnAnalyticsSender(body, op.endpoint)
 }
 
-// batchBody returns the serialized batch for the finished operation, or nil
+// batchBody returns the serialized batch for the buffered events, or nil
 // when there is nothing valid to send. It clears the buffered events.
 func (op *analyticsOperation) batchBody() []byte {
 	if len(op.events) == 0 {
 		return nil
 	}
-	events := op.events
-	if start := op.initStarted; start != nil {
-		// The start keeps its original timestamp. Only source attribution can
-		// be added later, after resolving the public catalog entry.
-		for _, key := range []string{"source_type", "source_id", "recipe_id"} {
-			if value, ok := op.properties[key]; ok {
-				start.Properties[key] = value
-			}
-		}
-		if !validAnalyticsEvent(*start) {
-			op.events = nil
-			return nil
-		}
-		first, err := json.Marshal(start)
-		if err != nil {
-			op.events = nil
-			return nil
-		}
-		events = append([]json.RawMessage{first}, events...)
-	}
 	body, err := json.Marshal(struct {
 		Events []json.RawMessage `json:"events"`
-	}{Events: events})
+	}{Events: op.events})
 	op.events = nil
+	op.batchBytes = len(analyticsBatchEnvelope)
 	if err != nil || len(body) > analyticsRequestLimit {
 		return nil
 	}
