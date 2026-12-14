@@ -15,6 +15,22 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-14
+
+### Added
+
+- Add `--source` to `agora login` and `agora auth login`. Use `--source skill` or `--source dsh` to include the referral source and campaign parameters in the SSO authorization URL ([#94](https://github.com/AgoraIO/cli/pull/94)).
+
+### Changed
+
+- Record `init` attempts before validation and catalog lookup in the CLI and MCP. In full telemetry mode, save the operation ID in `.agora/project.json` to link demo usage to the originating `init` command ([#90](https://github.com/AgoraIO/cli/pull/90)).
+- Update the Go toolchain to 1.26.12 ([#95](https://github.com/AgoraIO/cli/pull/95)).
+
+### Fixed
+
+- Let the OAuth callback finish sending the login result to the browser before shutting down the local server ([#94](https://github.com/AgoraIO/cli/pull/94)).
+- Fix the README link to the Markdown documentation mirror ([#93](https://github.com/AgoraIO/cli/pull/93)).
+
 ## [0.2.12] - 2026-12-02
 
 ### Changed
@@ -417,7 +433,8 @@ Set `AGORA_ALLOW_UPGRADE_IN_CI=1` only when a CI job intentionally needs to muta
 - Support machine-readable JSON output for automation and agent workflows.
 - Ship automated release packaging through GoReleaser, including cross-platform archives, Linux packages, Homebrew, Scoop, npm wrapper packages, Docker images, and install scripts.
 
-[Unreleased]: https://github.com/AgoraIO/cli/compare/v0.2.12...HEAD
+[Unreleased]: https://github.com/AgoraIO/cli/compare/v0.2.13...HEAD
+[0.2.13]: https://github.com/AgoraIO/cli/compare/v0.2.12...v0.2.13
 [0.2.12]: https://github.com/AgoraIO/cli/compare/v0.2.11...v0.2.12
 [0.2.11]: https://github.com/AgoraIO/cli/compare/v0.2.10...v0.2.11
 [0.2.10]: https://github.com/AgoraIO/cli/compare/v0.2.9...v0.2.10
