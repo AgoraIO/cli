@@ -282,6 +282,7 @@ func mcpTools() []map[string]any {
 			"template":      "string",
 			"recipe":        "string",
 			"scenario":      "string",
+			"ref":           "string",
 			"project":       "string",
 			"newProject":    "boolean",
 			"rtmDataCenter": "string",
@@ -563,7 +564,7 @@ func (a *App) dispatchMCPTool(name string, args map[string]any, progress progres
 			if !template.Available {
 				continue
 			}
-			items = append(items, map[string]any{"id": template.ID, "template": template.Template, "scenario": template.Scenario, "requiredFeatures": append([]string{}, template.RequiredFeatures...), "title": template.Title, "runtime": template.Runtime, "repoUrl": template.RepoURL, "supportsInit": template.SupportsInit})
+			items = append(items, map[string]any{"id": template.ID, "template": template.Template, "scenario": template.Scenario, "requiredFeatures": append([]string{}, template.RequiredFeatures...), "title": template.Title, "runtime": template.Runtime, "appDir": template.AppDir, "repoUrl": template.RepoURL, "supportsInit": template.SupportsInit})
 		}
 		return map[string]any{"items": items}, nil
 
@@ -616,7 +617,7 @@ func (a *App) dispatchMCPTool(name string, args map[string]any, progress progres
 			return nil, &cliError{Message: "init source is required; pass template or recipe.", Code: "INIT_SOURCE_REQUIRED"}
 		}
 		scenario := stringArg(args, "scenario")
-		if recipeID != "" && scenario != "" {
+		if recipeID != "" && (scenario != "" || stringArg(args, "ref") != "") {
 			return nil, &cliError{Message: "scenario is only valid with a quickstart template.", Code: "INIT_SOURCE_CONFLICT"}
 		}
 		// CRITICAL: when serving over stdio, os.Stdin is the JSON-RPC
@@ -638,7 +639,7 @@ func (a *App) dispatchMCPTool(name string, args map[string]any, progress progres
 		if err != nil {
 			return nil, err
 		}
-		return a.initProject(name, targetDir, template, stringArg(args, "project"), stringSliceArg(args, "features"), stringArg(args, "rtmDataCenter"), boolArg(args, "newProject", false), false, &promptOut, bytes.NewReader(nil), progress, op)
+		return a.initProject(name, targetDir, template, stringArg(args, "project"), stringSliceArg(args, "features"), stringArg(args, "rtmDataCenter"), boolArg(args, "newProject", false), false, &promptOut, bytes.NewReader(nil), progress, op, stringArg(args, "ref"))
 
 	default:
 		return nil, fmt.Errorf("unknown MCP tool %q", name)

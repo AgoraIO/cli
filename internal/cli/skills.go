@@ -32,6 +32,21 @@ type skill struct {
 func skillsCatalog() []skill {
 	return []skill{
 		{
+			ID:          "create-platform-app",
+			Title:       "Create a V3 Platform management app",
+			Description: "Scaffold the nested Platform app for saved agents, sessions, secrets, numbers and campaigns.",
+			Category:    "scaffold",
+			Tags:        []string{"platform", "convoai", "v3", "init"},
+			Steps: []string{
+				"agora login",
+				"agora init my-platform --template nextjs --scenario platform --ref v3 --project my-project --json",
+				"Configure server-only AGORA_CUSTOMER_ID and AGORA_CUSTOMER_SECRET if envStatus is credentials-required.",
+				"Run the returned nextSteps from the platform/ directory; do not use root RTC env files.",
+			},
+			NextSteps: []string{"Use agora convoai schema --json for the pinned V3 contract; validate request files with --dry-run before deployment.", "Keep saved agent_id separate from the active agent_session_id."},
+			DocsURL:   "https://agoraio.github.io/cli/convoai-v3.html",
+		},
+		{
 			ID:          "create-nextjs-video-app",
 			Title:       "Create a Next.js video app",
 			Description: "Create a runnable Next.js one-to-one RTC audio and video call.",

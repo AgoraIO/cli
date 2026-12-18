@@ -33,6 +33,15 @@ func renderResult(cmd *cobra.Command, command string, data any) error {
 	if quiet {
 		return nil
 	}
+	if m, ok := data.(map[string]any); ok {
+		if dependencies, ok := m["dependencies"].([]quickstartDependency); ok {
+			for _, dependency := range dependencies {
+				if !dependency.Available {
+					fmt.Fprintf(out, "Setup required: install %s before running this quickstart.\n", dependency.Name)
+				}
+			}
+		}
+	}
 	switch command {
 	case "login":
 		m := data.(map[string]any)

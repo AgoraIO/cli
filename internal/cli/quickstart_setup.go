@@ -22,7 +22,14 @@ type quickstartPackageManagerResult struct {
 	Message         string `json:"message,omitempty"`
 }
 
+type quickstartDependency struct {
+	Name      string `json:"name"`
+	Available bool   `json:"available"`
+	Version   string `json:"version,omitempty"`
+}
+
 type quickstartSetup struct {
+	Dependencies   []quickstartDependency
 	NextSteps      []string
 	PackageManager *quickstartPackageManagerResult
 }
@@ -48,7 +55,11 @@ func probeQuickstartTool(root, command string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	cmd := exec.Command(path, "--version")
+	args := []string{"--version"}
+	if command == "go" {
+		args = []string{"version"}
+	}
+	cmd := exec.Command(path, args...)
 	cmd.Dir = root
 	output, err := cmd.Output()
 	if err != nil {
@@ -59,6 +70,24 @@ func probeQuickstartTool(root, command string) (string, bool) {
 
 func resolveQuickstartSetup(template quickstartTemplate, targetDir string, probe quickstartToolProbe) quickstartSetup {
 	setup := quickstartSetup{NextSteps: initNextSteps(template, targetDir)}
+	if template.AppDir != "" {
+		appRoot, err := quickstartAppRoot(targetDir, template)
+		if err != nil {
+			return setup
+		}
+		commands := []string{"node", "pnpm"}
+		switch template.Template {
+		case "go":
+			commands = append(commands, "go", "make")
+		case "python":
+			commands = []string{"python3", "bun"}
+		}
+		for _, command := range commands {
+			version, available := probe(appRoot, command)
+			setup.Dependencies = append(setup.Dependencies, quickstartDependency{Name: command, Available: available, Version: version})
+		}
+		return setup
+	}
 	if template.ID != "nextjs-video-call" {
 		return setup
 	}
