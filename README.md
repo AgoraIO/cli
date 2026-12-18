@@ -1,5 +1,15 @@
 # Agora CLI
 
+Conversational AI V3: use `agora convoai` for saved agents, active sessions,
+secret sets, phone numbers and campaigns. See the [V3 guide](docs/convoai-v3.md)
+for authentication, dry runs, migration requirements and Platform quickstarts.
+
+```sh
+agora convoai agent create --file examples/convoai/agent.json --dry-run --json
+agora quickstart create demo --template go --scenario platform --ref v3 --template-only
+```
+
+
 <p><nobr><a href="https://github.com/AgoraIO/cli/actions/workflows/ci.yml"><img src="https://github.com/AgoraIO/cli/actions/workflows/ci.yml/badge.svg" alt="CI"></a>&nbsp;&nbsp;<a href="https://github.com/AgoraIO/cli/releases"><img src="https://img.shields.io/github/v/release/AgoraIO/cli?label=release" alt="Release"></a>&nbsp;&nbsp;<a href="LICENSE"><img src="https://img.shields.io/github/license/AgoraIO/cli" alt="License"></a></nobr></p>
 
 Native Agora CLI for authentication, project management, quickstart setup, and developer onboarding. Use it to go from an Agora account to a runnable app with one command.
@@ -140,6 +150,7 @@ Command examples use `agora` for the installed CLI. Local source builds use `./a
 | Python voice agent | `agora init my-python-demo --template python` | A Python quickstart with `server/.env` credentials |
 | Go voice agent | `agora init my-go-demo --template go` | A Go quickstart with `server/.env` credentials |
 | Android voice AI app | `agora init my-android-demo --template android` | An Android client with credentials written only to the included Python server |
+| V3 Platform management app | `agora init my-platform --template nextjs --scenario platform --ref v3` | Full checkout with server credentials and launch steps under `platform/` |
 | Official recipe | `agora init my-agent --recipe tool-calling` | The recipe repository, API-defined env file, and `.agora` binding |
 
 Android follows the same project binding and env-writing flow as the web quickstarts. Its `nextSteps` additionally cover starting the Python server, opening a temporary HTTPS tunnel, writing that public URL to `local.properties`, and assembling the Android client. The App Certificate remains only in `server/.env.local`.
@@ -154,6 +165,7 @@ The command model is intentionally layered:
 - `quickstart` for local cloned starter repos (requires `git`)
 - `recipes` for read-only discovery of official recipes from `recipes.agora.io`
 - `project` for remote Agora control-plane resources (does not clone scaffolds)
+- `convoai` for V3 saved agents, sessions, secrets, phone numbers and campaigns
 - `auth` for login and session inspection
 - `config` for local CLI defaults
 - `telemetry` for telemetry preferences

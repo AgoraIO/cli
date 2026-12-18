@@ -15,6 +15,17 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+### Added
+
+- Add `agora convoai` with the 35 operations in the engineering V3 Platform contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors.
+- Add the nested `platform` quickstart scenario for Go, Python and Next.js, server-only REST credentials, and `init --ref`. Existing voice-agent defaults, RTC layouts, Android and recipes are preserved.
+- Add V3 examples, migration guidance and an offline OpenAPI schema command. The engineering migration utility is an outstanding integration dependency; `convoai migrate` reports its unavailability without modifying files.
+
+### Compatibility
+
+- These are additive CLI commands. V3 application migration separates persistent `agent_id` from `agent_session_id`, uses the GA `/v1/projects` routes, lowercase session statuses, HTTP 201 session creation and colon session actions. Do not use the old preview SDK response/routing assumptions with these commands.
+- Recommended release candidate: **0.3.0-rc.1**. Do not publish GA until the readiness report's blockers are resolved.
+
 ## [0.2.13] - 2026-12-14
 
 ### Added
