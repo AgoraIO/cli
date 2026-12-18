@@ -385,7 +385,7 @@ agora config path
 agora config get
 ```
 
-Built-in default config values are documented in [config.example.json](config.example.json).
+Built-in default config values are documented in `config.example.json`.
 
 ## Troubleshooting
 
@@ -410,12 +410,12 @@ Full guide with debug logging, CI tips, completion troubleshooting, and the `--d
 ## Documentation
 
 - Human docs (GitHub Pages): [https://agoraio.github.io/cli/](https://agoraio.github.io/cli/)
-- Agent-friendly Markdown mirror: [https://agoraio.github.io/cli/md/](https://agoraio.github.io/cli/md/)
+- Agent-friendly Markdown mirror: [https://agoraio.github.io/cli/md/index.md](https://agoraio.github.io/cli/md/index.md)
 - Release notes: [CHANGELOG.md](CHANGELOG.md)
 - Install options (direct installer, Windows, source): [docs/install.md](docs/install.md)
 - Full command reference (auto-generated): [docs/commands.md](docs/commands.md)
 - Automation and JSON contract: [docs/automation.md](docs/automation.md)
-- JSON envelope schema (machine-readable): [docs/schema/envelope.v1.json](docs/schema/envelope.v1.json)
+- JSON envelope schema (machine-readable): `docs/schema/envelope.v1.json`
 - Stable error codes: [docs/error-codes.md](docs/error-codes.md)
 - Telemetry controls: [docs/telemetry.md](docs/telemetry.md)
 - Troubleshooting: [docs/troubleshooting.md](docs/troubleshooting.md)

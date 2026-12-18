@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,11 +22,14 @@ type loginBrowserResult struct {
 	err    error
 }
 
-func runLoginAndCaptureBrowser(t *testing.T, configHome string, oauth *fakeOAuthServer) (cliResult, loginBrowserResult) {
+func runLoginAndCaptureBrowser(t *testing.T, configHome string, oauth *fakeOAuthServer, loginArgs ...string) (cliResult, loginBrowserResult) {
 	t.Helper()
 	browser := loginBrowserResult{}
 	followed := false
-	result := runCLI(t, []string{"login", "--region", "global"}, cliRunOptions{env: map[string]string{
+	if len(loginArgs) == 0 {
+		loginArgs = []string{"login", "--region", "global"}
+	}
+	result := runCLI(t, loginArgs, cliRunOptions{env: map[string]string{
 		"XDG_CONFIG_HOME":         configHome,
 		"AGORA_OAUTH_BASE_URL":    oauth.baseURL,
 		"AGORA_OAUTH_CLIENT_ID":   "test-public-client",
@@ -65,48 +69,15 @@ func TestCLILoginAndWhoAmI(t *testing.T) {
 	configHome := t.TempDir()
 	oauth := newFakeOAuthServer()
 	defer oauth.server.Close()
-	browserBody := ""
-	browserStatus := 0
-	followed := false
-
-	result := runCLI(t, []string{"login", "--region", "cn"}, cliRunOptions{env: map[string]string{
-		"XDG_CONFIG_HOME":         configHome,
-		"AGORA_OAUTH_BASE_URL":    oauth.baseURL,
-		"AGORA_OAUTH_CLIENT_ID":   "test-public-client",
-		"AGORA_OAUTH_SCOPE":       "basic_info,console",
-		"AGORA_BROWSER_AUTO_OPEN": "0",
-		"AGORA_LOGIN_TIMEOUT_MS":  "2000",
-		"AGORA_LOG_LEVEL":         "error",
-		"AGORA_DEBUG":             "0",
-	}, onStderr: func(stderr string) bool {
-		if followed {
-			return false
-		}
-		u := parseAuthURL(stderr)
-		if u == "" {
-			return false
-		}
-		followed = true
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-		resp, err := http.DefaultClient.Do(req)
-		if err == nil {
-			body, readErr := io.ReadAll(resp.Body)
-			if readErr != nil {
-				return false
-			}
-			browserBody = string(body)
-			browserStatus = resp.StatusCode
-			resp.Body.Close()
-		}
-		return err == nil
-	}})
+	result, browser := runLoginAndCaptureBrowser(t, configHome, oauth, "login", "--region", "cn")
 	if result.exitCode != 0 {
 		t.Fatalf("expected exit 0, got %d stderr=%s", result.exitCode, result.stderr)
 	}
-	if browserStatus != http.StatusOK || !strings.Contains(browserBody, "认证成功") || !strings.Contains(browserBody, `aria-label="声网"`) {
-		t.Fatalf("expected localized CN success page, got status=%d body=%s", browserStatus, browserBody)
+	if browser.err != nil {
+		t.Fatalf("reading OAuth callback response: %v", browser.err)
+	}
+	if browser.status != http.StatusOK || !strings.Contains(browser.body, "认证成功") || !strings.Contains(browser.body, `aria-label="声网"`) {
+		t.Fatalf("expected localized CN success page, got status=%d body=%s", browser.status, browser.body)
 	}
 
 	status := runCLI(t, []string{"whoami", "--json"}, cliRunOptions{env: map[string]string{
@@ -136,6 +107,42 @@ func TestCLILoginAndWhoAmI(t *testing.T) {
 	}
 	if data["region"] != "cn" {
 		t.Fatalf("expected persisted auth region cn, got %v", data["region"])
+	}
+}
+
+func TestCLILoginReferralSource(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		args   []string
+		source string
+	}{
+		{"direct login", []string{"login"}, ""},
+		{"empty source", []string{"login", "--source="}, ""},
+		{"skill login", []string{"login", "--source", "skill"}, "skill"},
+		{"dsh auth login with manual browser", []string{"auth", "login", "--source", "dsh", "--no-browser", "--region", "cn"}, "dsh"},
+		{"custom source", []string{"login", "--source", "partner & community"}, "partner & community"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			oauth := newFakeOAuthServer()
+			defer oauth.server.Close()
+			result, _ := runLoginAndCaptureBrowser(t, t.TempDir(), oauth, tc.args...)
+			if result.exitCode != 0 || len(oauth.authorizeRawQueries) != 1 {
+				t.Fatalf("login failed: %s", result.stderr)
+			}
+			q, err := url.ParseQuery(oauth.authorizeRawQueries[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			for key, want := range map[string]string{"utm_source": tc.source, "utm_medium": "referral", "utm_campaign": "connector", "utm_content": "cli_login_v1"} {
+				if tc.source == "" {
+					if q.Has(key) {
+						t.Errorf("unexpected %s in direct login", key)
+					}
+				} else if got := q.Get(key); got != want {
+					t.Errorf("%s: got %q, want %q", key, got, want)
+				}
+			}
+		})
 	}
 }
 

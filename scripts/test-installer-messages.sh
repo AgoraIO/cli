@@ -90,6 +90,46 @@ run_case() {
   printf '%s\n' "$output_file"
 }
 
+# Exercise the full installer without tar, unzip, cygpath or a real downloader.
+tools="$TMPROOT/tools"
+mkdir "$tools"
+for tool in awk cut dirname grep mktemp rm sed tr; do
+  ln -s "$(command -v "$tool")" "$tools/$tool"
+done
+cat > "$tools/uname" <<'EOF'
+#!/bin/sh
+case "$1" in
+  -s) echo "$TEST_OS" ;;
+  -m) echo x86_64 ;;
+esac
+EOF
+printf '%s\n' '#!/bin/sh' 'exit 1' > "$tools/curl"
+chmod +x "$tools/uname" "$tools/curl"
+
+check_missing_extractor() {
+  os=$1
+  archive=$2
+  missing=$3
+  output="$TMPROOT/$os.log"
+  target="$TMPROOT/$os-bin"
+  run_installer() {
+    env -i PATH="$tools" TEST_OS="$os" HOME="$TMPROOT" INSTALL_DIR="$target" \
+      VERSION=0.0.0-ci /bin/sh "$INSTALLER" --skip-shell --force "$@"
+  }
+
+  run_installer --dry-run > "$output" 2>&1 || { cat "$output" >&2; fail "$os dry-run"; }
+  assert_contains "$output" "agora-cli_v0.0.0-ci_$archive"
+  [ ! -e "$target" ] || fail "$os dry-run created the install directory"
+
+  status=0
+  run_installer > "$output" 2>&1 || status=$?
+  [ "$status" -eq 3 ] || fail "$os install exited with $status, expected 3"
+  assert_contains "$output" "Missing required command: $missing"
+}
+
+check_missing_extractor Linux linux_amd64.tar.gz tar
+check_missing_extractor MINGW64_NT windows_amd64.zip "unzip or Windows tar.exe"
+
 success_output=$(run_case "success-zsh" "/bin/zsh" '
   : > "$HOME/.zshrc"
   mkdir -p "$INSTALL_DIR"

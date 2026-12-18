@@ -107,7 +107,6 @@ type analyticsOperation struct {
 	distinctID   string
 	properties   map[string]any
 	started      time.Time
-	initStarted  *analyticsEvent
 	stage        string
 	stageStarted time.Time
 	events       []json.RawMessage
@@ -297,18 +296,6 @@ func (a *App) beginAnalytics(command, channel string) *analyticsOperation {
 	}
 	op := &analyticsOperation{command: command, channel: channel, mode: mode, id: analyticsUUID(), distinctID: id, properties: props, started: time.Now(), endpoint: endpoint}
 	op.batchBytes = len(analyticsBatchEnvelope)
-	if command == "init" {
-		event := op.newEvent("cli_init_started", nil)
-		start, err := json.Marshal(event)
-		if err != nil {
-			return nil
-		}
-		op.initStarted = &event
-		// flush prepends this event after copying source attribution onto it,
-		// so reserve its worst-case size (plus the separating comma) up front.
-		op.batchBytes += len(start) + analyticsStartAttributionReserve + 1
-		op.beginStage(analyticsStageValidate)
-	}
 	return op
 }
 
@@ -475,7 +462,7 @@ func (a *App) instrumentAnalytics(cmd *cobra.Command, command string) {
 		if command == "init" {
 			recipe, _ := cmd.Flags().GetString("recipe")
 			template, _ := cmd.Flags().GetString("template")
-			op.setInitSourceType(recipe, template)
+			op.startInit(recipe, template)
 		}
 		ctx := cmd.Context()
 		cmd.SetContext(context.WithValue(ctx, analyticsContextKey{}, op))
@@ -484,7 +471,7 @@ func (a *App) instrumentAnalytics(cmd *cobra.Command, command string) {
 	}
 }
 
-func (op *analyticsOperation) setInitSourceType(recipe, template string) {
+func (op *analyticsOperation) startInit(recipe, template string) {
 	if op == nil {
 		return
 	}
@@ -495,6 +482,20 @@ func (op *analyticsOperation) setInitSourceType(recipe, template string) {
 	case template != "" && recipe == "":
 		op.properties["source_type"] = "quickstart"
 	}
+	// Send intent before validation, prompts or network calls. A confirmed
+	// catalog ID appears on later events joined by the same operation ID.
+	start := op.newEvent("cli_init_started", nil)
+	start.Timestamp = op.started.UTC()
+	op.submit(start)
+	op.flush()
+	op.beginStage(analyticsStageValidate)
+}
+
+func (op *analyticsOperation) bindingOperationID() string {
+	if op == nil || op.command != "init" || op.mode != analyticsModeFull || !analyticsIDPattern.MatchString(op.id) {
+		return ""
+	}
+	return op.id
 }
 
 func (op *analyticsOperation) source(kind, id string) {

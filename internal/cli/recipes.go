@@ -247,6 +247,7 @@ func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, exi
 
 	target := resolution.target
 	binding := localProjectBinding{
+		OperationID: op.bindingOperationID(),
 		ProjectID:   target.project.ProjectID,
 		ProjectName: target.project.Name,
 		Region:      target.region,

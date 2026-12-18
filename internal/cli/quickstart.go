@@ -614,6 +614,7 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		}
 		op.beginStage(analyticsStageBindingWrite)
 		if err := writeLocalProjectBinding(absTarget, localProjectBinding{
+			OperationID: op.bindingOperationID(),
 			ProjectID:   boundProject.project.ProjectID,
 			ProjectName: boundProject.project.Name,
 			Region:      boundProject.region,
@@ -730,7 +731,10 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 	if err != nil {
 		return nil, err
 	}
+	// Rewriting credentials in an existing scaffold keeps the original init operation.
+	existing, _ := loadLocalProjectBinding(absTarget)
 	if err := writeLocalProjectBinding(absTarget, localProjectBinding{
+		OperationID: existing.OperationID,
 		ProjectID:   target.project.ProjectID,
 		ProjectName: target.project.Name,
 		Region:      target.region,

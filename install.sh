@@ -92,6 +92,7 @@ ARCH=""
 ARCHIVE_EXT=""
 BINARY_NAME=""
 DOWNLOAD_TOOL=""
+WINDOWS_TAR=""
 
 # Color codes (initialized in init_colors).
 BOLD=""
@@ -839,11 +840,14 @@ write_install_receipt() {
 
 extract_archive() {
   archive_path=$1
-  if [ "$OS" = "windows" ]; then
-    unzip -oq "$archive_path" "$BINARY_NAME" -d "$TMP" || return 1
-    return 0
+  if [ "$OS" != "windows" ]; then
+    tar -xzf "$archive_path" -C "$TMP" "$BINARY_NAME"
+  elif [ -n "$WINDOWS_TAR" ]; then
+    # Use relative paths so native tar.exe also works under Cygwin.
+    (cd "$TMP" && "$WINDOWS_TAR" -xf "${archive_path##*/}" "$BINARY_NAME")
+  else
+    unzip -oq "$archive_path" "$BINARY_NAME" -d "$TMP"
   fi
-  tar -xzf "$archive_path" -C "$TMP" "$BINARY_NAME"
 }
 
 # ---- Existing install detection --------------------------------------------
@@ -1339,10 +1343,15 @@ main() {
   need_cmd sed
   need_cmd uname
   if [ "$DRY_RUN" = "0" ]; then
-    case "$ARCHIVE_EXT" in
-      zip) need_cmd unzip ;;
-      tar.gz) need_cmd tar ;;
-    esac
+    if [ "$OS" != "windows" ]; then
+      need_cmd tar
+    elif ! command -v unzip >/dev/null 2>&1; then
+      # Git Bash can put GNU tar ahead of Windows' ZIP-capable tar.exe.
+      if ! system_dir=$(cygpath -S 2>/dev/null) || [ ! -x "$system_dir/tar.exe" ]; then
+        die "Missing required command: unzip or Windows tar.exe" "$EXIT_MISSING_PREREQ"
+      fi
+      WINDOWS_TAR="$system_dir/tar.exe"
+    fi
   fi
 
   TMP=$(mktemp -d)
