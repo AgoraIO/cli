@@ -133,6 +133,14 @@ linters:
         linters:
           - errcheck
 
+      # On Windows, Node runs the npm-cli.js from the npm installation on PATH.
+      # The -- ends Node options. npm receives separate arguments without cmd.exe.
+      - path: internal/cli/upgrade_npm\.go
+        source: 'exec\.CommandContext\(ctx, "node", append\(\[\]string\{"--", entry\}, args\.\.\.\)\.\.\.\)'
+        text: 'G204:'
+        linters:
+          - gosec
+
 issues:
   # Show every issue (don't truncate). Useful for an aggregate fix pass.
   max-issues-per-linter: 0

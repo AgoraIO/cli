@@ -1342,14 +1342,16 @@ main() {
   need_cmd grep
   need_cmd sed
   need_cmd uname
-  if [ "$OS" != "windows" ]; then
-    need_cmd tar
-  elif ! command -v unzip >/dev/null 2>&1; then
-    # Git Bash can put GNU tar ahead of Windows' ZIP-capable tar.exe.
-    if ! system_dir=$(cygpath -S 2>/dev/null) || [ ! -x "$system_dir/tar.exe" ]; then
-      die "Missing required command: unzip or Windows tar.exe" "$EXIT_MISSING_PREREQ"
+  if [ "$DRY_RUN" = "0" ]; then
+    if [ "$OS" != "windows" ]; then
+      need_cmd tar
+    elif ! command -v unzip >/dev/null 2>&1; then
+      # Git Bash can put GNU tar ahead of Windows' ZIP-capable tar.exe.
+      if ! system_dir=$(cygpath -S 2>/dev/null) || [ ! -x "$system_dir/tar.exe" ]; then
+        die "Missing required command: unzip or Windows tar.exe" "$EXIT_MISSING_PREREQ"
+      fi
+      WINDOWS_TAR="$system_dir/tar.exe"
     fi
-    WINDOWS_TAR="$system_dir/tar.exe"
   fi
 
   TMP=$(mktemp -d)

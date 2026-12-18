@@ -251,12 +251,14 @@ func (a *App) buildUpgradeCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "upgrade",
 		Aliases: []string{"update", "self-update"},
-		Short:   "Upgrade Agora CLI in place when installer-managed; otherwise print upgrade guidance",
+		Short:   "Upgrade an installer-managed or global npm installation of Agora CLI",
 		Long: `Upgrade Agora CLI to the latest release.
 
 When the binary was installed with install.sh / install.ps1, this command performs an in-place self-update: download the new archive, verify its SHA-256 against the published checksums.txt, and atomically replace the running binary. The same primitives the installer uses.
 
-For Homebrew, npm, and other package-manager-managed installs, the command prints the recommended upgrade command and exits successfully (status: "manual"). It will not shadow a managed install.
+For a global npm installation, update the running installation to the latest npm release using npm.
+
+For Homebrew and other managed installs, the command prints the recommended upgrade command and exits successfully (status: "manual"). It will not shadow a managed install.
 
 Use --check to resolve the latest version and report what would happen without writing anything.
 

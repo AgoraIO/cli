@@ -1287,7 +1287,7 @@ Optional fields:
 - `currentVersion`
   Version of the running binary for `agora upgrade`.
 - `latestVersion`
-  Latest resolved release version when the command resolves GitHub release metadata.
+  Latest resolved release version from GitHub or the npm registry.
 - `version`
   Structured version payload for `agora --upgrade-check`.
 - `receiptWarning`
@@ -1301,7 +1301,8 @@ Upgrade behavior:
 - direct-installer installs (`installMethod: "installer"`) self-update in place after downloading the GitHub release archive and verifying it against `checksums.txt`
 - archive prefix is version-aware: `agora-cli-go_*` for target releases v0.1.7–v0.2.0, `agora-cli_*` for v0.2.1+
 - in CI, installer-managed self-update is skipped by default (`status: "manual"` + `ciBlocked: true`); set `AGORA_ALLOW_UPGRADE_IN_CI=1` to opt in
-- package-manager installs return `status: "manual"` with the owning package-manager command; agents should run that command only after user approval
+- global npm installs query the npm registry on `--check` and update the current npm prefix on an explicit upgrade. The CI opt-in applies to npm upgrades as well.
+- other package-manager installs return `status: "manual"` with the owning package-manager command; agents should run that command only after user approval
 - `unknown` means the CLI could not verify the install channel, usually because the binary is a development/test build
 
 Safe branch fields:
