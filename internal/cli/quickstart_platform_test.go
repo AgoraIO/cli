@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -43,8 +44,20 @@ func TestCLIPlatformQuickstartScenarios(t *testing.T) {
 			if result.exitCode != 0 {
 				t.Fatal(result.stdout, result.stderr)
 			}
-			if strings.Contains(result.stdout+result.stderr, "DO_NOT_PRINT_SECRET") || !strings.Contains(result.stdout, "demo/platform") {
+			if strings.Contains(result.stdout+result.stderr, "DO_NOT_PRINT_SECRET") {
 				t.Fatal(result.stdout, result.stderr)
+			}
+			lines := strings.Split(strings.TrimSpace(result.stdout), "\n")
+			var envelope struct {
+				Data struct {
+					NextSteps []string `json:"nextSteps"`
+				} `json:"data"`
+			}
+			if err := json.Unmarshal([]byte(lines[len(lines)-1]), &envelope); err != nil {
+				t.Fatal(err)
+			}
+			if len(envelope.Data.NextSteps) == 0 || !strings.Contains(envelope.Data.NextSteps[0], filepath.Join(target, "platform")) {
+				t.Fatalf("next steps must enter the nested Platform app: %v", envelope.Data.NextSteps)
 			}
 			name := ".env"
 			if kind == "nextjs" {
