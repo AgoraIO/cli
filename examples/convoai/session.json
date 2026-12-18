@@ -1,0 +1,9 @@
+{
+  "agent_id": "12345678-1234-4234-8234-123456789abc",
+  "transport": {
+    "type": "rtc",
+    "channel": "support-demo",
+    "subscribe_uids": ["2"]
+  },
+  "data_policy": {"retention": "none"}
+}

@@ -20,7 +20,8 @@
   ],
   "quickstartScenarios": [
     "voice-agent",
-    "video-call"
+    "video-call",
+    "platform"
   ],
   "quickstartTemplates": [
     "nextjs",

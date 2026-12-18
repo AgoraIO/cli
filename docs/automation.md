@@ -1324,3 +1324,38 @@ Recommended pattern:
 ./agora init my-go-demo --template go --json
 ./agora quickstart env write my-go-demo --json
 ```
+
+## Conversational AI V3
+
+`convoai` commands use the same envelope and exit codes. All commands are
+non-interactive and discoverable through introspection and shell completion.
+The V3 REST credential environment is independent of Console OAuth login.
+
+Successful API operations return:
+
+```json
+{"ok":true,"command":"convoai session get","data":{"body":{"agent_session_id":"abcdefghijklmnopqrstuv0123456789","status":"running","create_ts":123,"stop_ts":null,"failure":null},"etag":"","httpStatus":200,"requestId":"request-123"},"meta":{"outputMode":"json","exitCode":0}}
+```
+
+`data.body` follows the pinned upstream schema, with credential-bearing fields
+redacted. Lists return one page with `data.body.has_more` and
+`data.body.next_cursor`. Pass the cursor to `--cursor`. Saved IDs are UUIDs;
+`agent_session_id` identifies the active session and must not be substituted
+with an agent ID. Session starts return HTTP 201 and lowercase status values.
+Action receipts acknowledge acceptance rather than completion.
+
+`--dry-run` returns `{valid:true,dryRun:true,operation,method,path,endpoint,validation}`
+inside `data`, without credentials or any network call. It never echoes the
+request file. Use `--file -` for stdin. HTTP status and request ID are retained
+on errors where available; raw upstream errors are omitted to protect secrets.
+An auth failure uses exit 3; validation/API/transport failures use exit 1.
+Mutations are never automatically retried.
+
+`quickstart list` and create/env results add `appDir`; `platform` is an additional
+scenario for Go, Python and Next.js. Platform env paths are relative to the
+checkout, such as `platform/.env.local`. `init --ref` only applies to quickstarts. Missing Platform REST credentials are
+reported as `envStatus: "credentials-required"` and init `status: "setup-required"`;
+`dependencies` reports local tool availability without claiming the app was run.
+`--template-only` still avoids authentication, project resolution and env writes.
+
+See [V3 guide](convoai-v3.md) and [readiness report](convoai-v3-readiness.md).

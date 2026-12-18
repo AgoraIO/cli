@@ -782,6 +782,8 @@ func projectEnvKeys(values map[string]any) []string {
 		"AGORA_PROJECT_NAME",
 		"AGORA_REGION",
 		"AGORA_APP_ID",
+		"AGORA_CUSTOMER_ID",
+		"AGORA_CUSTOMER_SECRET",
 		"AGORA_ENABLED_FEATURES",
 		"AGORA_FEATURE_RTC",
 		"AGORA_FEATURE_RTM",

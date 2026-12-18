@@ -25,14 +25,22 @@ func defaultInitFeatures() []string {
 
 func initNextSteps(template quickstartTemplate, targetDir string) []string {
 	dir := filepath.Base(targetDir)
+	if template.AppDir != "" {
+		dir = platformShellPath(filepath.Join(targetDir, template.AppDir))
+	}
 	steps := []string{"cd " + dir}
+	if template.AppDir != "" {
+		steps = append(steps, template.AdditionalSteps...)
+	}
 	if template.InstallCommand != "" {
 		steps = append(steps, template.InstallCommand)
 	}
 	if template.RunCommand != "" {
 		steps = append(steps, template.RunCommand)
 	}
-	steps = append(steps, template.AdditionalSteps...)
+	if template.AppDir == "" {
+		steps = append(steps, template.AdditionalSteps...)
+	}
 	return steps
 }
 
@@ -40,6 +48,7 @@ func (a *App) buildInitCommand() *cobra.Command {
 	var templateID string
 	var recipeID string
 	var scenario string
+	var ref string
 	var dir string
 	var existingProject string
 	var rtmDataCenter string
@@ -73,13 +82,13 @@ Use --feature to specify which features to enable on a newly created project (re
 				return &cliError{Message: "--template and --recipe cannot be used together.", Code: "INIT_SOURCE_CONFLICT"}
 			}
 			if strings.TrimSpace(templateID) == "" && strings.TrimSpace(recipeID) == "" {
-				selected, err := a.selectInitTemplate(cmd)
+				selected, err := a.selectInitTemplate(cmd, scenario)
 				if err != nil {
 					return err
 				}
 				templateID = selected
 			}
-			if recipeID != "" && scenario != "" {
+			if recipeID != "" && (scenario != "" || ref != "") {
 				return &cliError{Message: "--scenario is only valid with a quickstart template.", Code: "INIT_SOURCE_CONFLICT"}
 			}
 			targetDir := dir
@@ -111,7 +120,7 @@ Use --feature to specify which features to enable on a newly created project (re
 				if selectErr != nil {
 					return selectErr
 				}
-				result, err = a.initProject(args[0], targetDir, template, existingProject, features, rtmDataCenter, newProject, promptForReuse, cmd.ErrOrStderr(), os.Stdin, progress, op)
+				result, err = a.initProject(args[0], targetDir, template, existingProject, features, rtmDataCenter, newProject, promptForReuse, cmd.ErrOrStderr(), os.Stdin, progress, op, ref)
 			}
 			if err != nil {
 				return err
@@ -131,6 +140,7 @@ Use --feature to specify which features to enable on a newly created project (re
 	cmd.Flags().StringVar(&templateID, "template", "", "quickstart template ID to use")
 	a.instrumentAnalytics(cmd, "init")
 	cmd.Flags().StringVar(&recipeID, "recipe", "", "official Agora recipe slug (run agora recipes list to discover slugs)")
+	cmd.Flags().StringVar(&ref, "ref", "", "quickstart git ref; use v3 for Platform before upstream merge")
 	cmd.Flags().StringVar(&scenario, "scenario", "", "quickstart scenario; omitted selects the template default")
 	cmd.Flags().StringVar(&dir, "dir", "", "target directory for the cloned quickstart; defaults to <name>")
 	cmd.Flags().StringVar(&existingProject, "project", "", "existing project ID or exact project name to bind to")
@@ -143,7 +153,11 @@ Use --feature to specify which features to enable on a newly created project (re
 	return cmd
 }
 
-func (a *App) selectInitTemplate(cmd *cobra.Command) (string, error) {
+func (a *App) selectInitTemplate(cmd *cobra.Command, scenarios ...string) (string, error) {
+	scenario := ""
+	if len(scenarios) > 0 {
+		scenario = scenarios[0]
+	}
 	if a.noInput() {
 		return "", &cliError{Message: "init source is required. Pass `--template`, pass `--recipe`, or run `agora quickstart list` / `agora recipes list`.", Code: "INIT_SOURCE_REQUIRED"}
 	}
@@ -152,7 +166,7 @@ func (a *App) selectInitTemplate(cmd *cobra.Command) (string, error) {
 	}
 	templates := []quickstartTemplate{}
 	for _, template := range quickstartTemplates() {
-		if template.Available && template.SupportsInit && template.DefaultScenario {
+		if template.Available && template.SupportsInit && ((scenario == "" && template.DefaultScenario) || (scenario != "" && template.Scenario == scenario)) {
 			templates = append(templates, template)
 		}
 	}
@@ -177,7 +191,7 @@ func (a *App) selectInitTemplate(cmd *cobra.Command) (string, error) {
 	if index, err := strconv.Atoi(answer); err == nil && index >= 1 && index <= len(templates) {
 		return templates[index-1].Template, nil
 	}
-	if definition, err := selectQuickstartDefinition(answer, ""); err == nil {
+	if definition, err := selectQuickstartDefinition(answer, scenario); err == nil {
 		return definition.Template, nil
 	}
 	return "", &cliError{Message: fmt.Sprintf("unknown quickstart template %q. Run `agora quickstart list` to see available templates.", answer), Code: "QUICKSTART_TEMPLATE_UNKNOWN"}
@@ -365,12 +379,17 @@ type initProjectResolution struct {
 	createdRTMDataCenter   string
 }
 
-func (a *App) initProject(name, targetDir string, template quickstartTemplate, existingProject string, features []string, rtmDataCenter string, newProject bool, promptForReuse bool, promptOut io.Writer, promptIn io.Reader, progress progressEmitter, op *analyticsOperation) (map[string]any, error) {
+func (a *App) initProject(name, targetDir string, template quickstartTemplate, existingProject string, features []string, rtmDataCenter string, newProject bool, promptForReuse bool, promptOut io.Writer, promptIn io.Reader, progress progressEmitter, op *analyticsOperation, refs ...string) (map[string]any, error) {
 	op.source("quickstart", template.ID)
 	if !template.Available || !template.SupportsInit {
 		return nil, &cliError{Message: fmt.Sprintf("Quickstart template %q is not supported by `agora init`. Use `agora quickstart create` instead.", template.ID), Code: "QUICKSTART_TEMPLATE_UNAVAILABLE"}
 	}
 	op.beginStage(analyticsStageLocalValidate)
+	if len(refs) > 0 {
+		if err := validateGitRef(refs[0]); err != nil {
+			return nil, &cliError{Code: "QUICKSTART_REF_INVALID", Message: "Invalid quickstart ref."}
+		}
+	}
 	if _, err := resolveScaffoldTarget(targetDir); err != nil {
 		return nil, err
 	}
@@ -383,14 +402,21 @@ func (a *App) initProject(name, targetDir string, template quickstartTemplate, e
 	if err != nil {
 		return nil, err
 	}
+	if template.Scenario == "platform" && (len(features) > 0 || rtmDataCenter != "") {
+		return nil, &cliError{Code: "QUICKSTART_SELECTION_MISMATCH", Message: "Platform manages its own services; omit --feature and --rtm-data-center."}
+	}
 	op.beginStage(analyticsStageProjectResolve)
-	resolution, err := a.resolveInitProjectForScaffold(name, createFeatures, existingProject, rtmDataCenter, newProject, promptForReuse, promptOut, promptIn, progress, op)
+	resolution, err := a.resolveInitProjectForScaffold(name, createFeatures, existingProject, rtmDataCenter, newProject, promptForReuse, promptOut, promptIn, progress, op, template.Scenario == "platform")
 	if err != nil {
 		return nil, err
 	}
 	target := resolution.target
 
-	quickstartResult, err := a.quickstartCreate(template, targetDir, target.project.ProjectID, false, false, promptOut, promptIn, "", progress, op)
+	ref := ""
+	if len(refs) > 0 {
+		ref = refs[0]
+	}
+	quickstartResult, err := a.quickstartCreate(template, targetDir, target.project.ProjectID, false, false, promptOut, promptIn, ref, progress, op)
 	if err != nil {
 		return nil, err
 	}
@@ -421,6 +447,12 @@ func (a *App) initProject(name, targetDir string, template quickstartTemplate, e
 		"requiredFeatures":       append([]string{}, template.RequiredFeatures...),
 		"title":                  template.Title,
 	}
+	if dependencies, ok := quickstartResult["dependencies"]; ok {
+		result["dependencies"] = dependencies
+	}
+	if quickstartResult["envStatus"] == "credentials-required" {
+		result["status"] = "setup-required"
+	}
 	if packageManager, ok := quickstartResult["packageManager"]; ok {
 		result["packageManager"] = packageManager
 	}
@@ -430,7 +462,7 @@ func (a *App) initProject(name, targetDir string, template quickstartTemplate, e
 	return result, nil
 }
 
-func (a *App) resolveInitProjectForScaffold(name string, createFeatures []string, existingProject string, rtmDataCenter string, newProject bool, promptForReuse bool, promptOut io.Writer, promptIn io.Reader, progress progressEmitter, op *analyticsOperation) (initProjectResolution, error) {
+func (a *App) resolveInitProjectForScaffold(name string, createFeatures []string, existingProject string, rtmDataCenter string, newProject bool, promptForReuse bool, promptOut io.Writer, promptIn io.Reader, progress progressEmitter, op *analyticsOperation, platform ...bool) (initProjectResolution, error) {
 	var target projectTarget
 	projectAction := "existing"
 	projectSelectionReason := "explicit_project"
@@ -505,7 +537,15 @@ func (a *App) resolveInitProjectForScaffold(name string, createFeatures []string
 	if needsCreate {
 		featuresToEnable := createFeatures
 		progress.emit("project:create", "Creating Agora project", map[string]any{"projectName": name, "features": featuresToEnable})
-		projectResult, err := a.projectCreate(name, "", featuresToEnable, rtmDataCenter, "", op)
+		var projectResult map[string]any
+		var err error
+		if len(platform) > 0 && platform[0] {
+			var created projectDetail
+			created, err = a.createProject(name, "", op)
+			projectResult = map[string]any{"projectId": created.ProjectID, "enabledFeatures": []string{}}
+		} else {
+			projectResult, err = a.projectCreate(name, "", featuresToEnable, rtmDataCenter, "", op)
+		}
 		if err != nil {
 			return initProjectResolution{}, err
 		}

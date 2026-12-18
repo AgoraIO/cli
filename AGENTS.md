@@ -278,3 +278,25 @@ npx agoraio-cli --help       # or via npx without global install
 ```
 
 The shell installer remains the primary install mechanism. npm is a convenience path for developers already in a Node.js ecosystem and benefits from the supply-chain provenance attestations attached at publish time.
+
+## Conversational AI V3
+
+`convoai` manages Platform agents, sessions, secrets, numbers and campaigns.
+Its pinned engineering contract is `internal/cli/convoai/openapi.json`;
+`convoai/SOURCE.md` records provenance and schema discrepancies. Update the
+contract and tests together. Product V3 uses `/v1/projects` on the GA origins.
+Do not replace agent IDs with session IDs: saved agents use UUIDs, active
+sessions use `agent_session_id`. Never echo request bodies or raw API errors.
+
+`convoai --dry-run` is local request validation only. It must not authenticate,
+resolve projects, call APIs or print submitted credentials. REST customer keys
+and ConvoAI tokens are independent of Console OAuth sessions. The engineering
+migration utility remains an integration dependency; do not invent a competing
+legacy converter. See `docs/convoai-v3-readiness.md` before release.
+
+Quickstart definitions use `AppDir` for nested applications. Platform uses
+`platform/` for Go, Python and Next.js, reuses existing repository overrides,
+and keeps root RTC files intact. Validate markers and reject symlink escapes
+before writing server-only customer credentials. Do not require an App
+Certificate or provision RTC/RTM for Platform. Keep voice-agent the default;
+`--template-only` must not resolve projects or write env files.

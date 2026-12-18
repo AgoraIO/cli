@@ -14,6 +14,12 @@ Check project health: agora project doctor --json
 Create a project for video calling: agora project create demo --template video-call --json
 Create the Next.js video-call quickstart: agora quickstart create demo --template nextjs --scenario video-call --json
 
+V3 Platform: agora convoai --help --all --json
+Validate V3 request: agora convoai agent create --file agent.json --dry-run --json
+Platform quickstart: agora init demo --template nextjs --scenario platform --ref v3 --project my-project --json
+V3 guide: /cli/md/convoai-v3.md
+V3 readiness: /cli/md/convoai-v3-readiness.md
+
 ## Documentation Index
 
 ### Human-Readable HTML
@@ -157,3 +163,15 @@ Full telemetry contract (events, fields, sinks): /cli/md/telemetry.md
 - Security disclosure: security@agora.io (see SECURITY.md)
 - Documentation: https://agoraio.github.io/cli/
 - Agora Console: https://console.agora.io
+
+## V3 agent guidance
+
+Saved agent_id and active agent_session_id are different resources. Use the
+convoai command tree for Platform management; these new operations are CLI-only
+and are not yet new MCP tools. Existing MCP quickstart/init tools can select the
+platform scenario. Use REST customer credentials or a ConvoAI-service token;
+Console login alone does not authorize Platform operations. Never pass secrets
+in argv. Read-only GET output redacts credentials and is not a restorable backup.
+The engineering migration utility is not integrated: convoai migrate reports
+CONVOAI_MIGRATION_UNAVAILABLE. Never infer a converter or claim a successful
+migration from a schema validation alone.
