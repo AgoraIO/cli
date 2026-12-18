@@ -1,14 +1,14 @@
 class AgoraCli < Formula
   desc "Command-line tool for Agora developer onboarding"
   homepage "https://github.com/AgoraIO/cli"
-  version "0.2.12"
+  version "0.2.13"
   license "MIT"
 
   digests = {
-    "darwin_amd64" => "c59f80e88998cc20d4ea9bac04df97a3a2b9d7681bdfa6b40c18dc9bcd9d5cb9",
-    "darwin_arm64" => "e12022019a48397963002fc3da2aaa8db5e3d1e8baf93f01337a03458ef4a100",
-    "linux_amd64" => "a3787dfc69d1fad3501e97262aecefbeb66ebbadc5ac24bef0e10871557c6921",
-    "linux_arm64" => "5bc7cfa38b8def1cdb4179611a79bf61a5604322507cb89d8bfba6dfbbc6c78c",
+    "darwin_amd64" => "9c333c9cb9a7aad5df0486b2727dffe92a3af058e9246b713cabd5d4ad23b3ab",
+    "darwin_arm64" => "fe3b47aa9cdbc6b91e3658268d20cb2ffc8401011e14b7705e16b6dafed2783d",
+    "linux_amd64" => "70c7d56f4edff77b0f920f66e330144bb5768199e50e164e233a9542b5900329",
+    "linux_arm64" => "50133248dba35f8f8e609bd6ed050e858025c1e2b92bfe61391535e44cb76038",
   }
   platform = nil
   on_macos do
