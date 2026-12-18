@@ -374,6 +374,8 @@ jobs:
     needs: [goreleaser]
     if: github.event_name == 'push' && needs.goreleaser.result == 'success'
     runs-on: ubuntu-latest
+    outputs:
+      is_prerelease: ${{ steps.pre.outputs.is_prerelease }}
     env:
       AWS_REGION: us-east-1
       S3_BUCKET: dl-agora-io
@@ -501,3 +503,34 @@ jobs:
             --distribution-id "${CF_DISTRIBUTION_ID}" \
             --paths $paths
           echo "Invalidated: ${paths}"
+
+  update-homebrew:
+    name: Update Homebrew formula
+    needs: mirror-to-s3
+    if: needs.mirror-to-s3.outputs.is_prerelease == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency: homebrew-${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Read the release checksums and update the formula
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern checksums.txt --dir "$RUNNER_TEMP"
+          python3 scripts/update-homebrew-formula.py "$GITHUB_REF_NAME" "$RUNNER_TEMP/checksums.txt"
+          ruby -c Formula/agora-cli.rb
+
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+        with:
+          base: ${{ github.event.repository.default_branch }}
+          branch: release/homebrew-${{ github.ref_name }}
+          add-paths: Formula/agora-cli.rb
+          commit-message: Update Homebrew formula to ${{ github.ref_name }}
+          title: Update Homebrew formula to ${{ github.ref_name }}
+          body: Update the Homebrew version and SHA-256 digests for the four mirrored release archives.

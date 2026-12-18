@@ -137,4 +137,29 @@ fork_installer_url_output=$(run_case "fork-installer-url" "/bin/sh" '
 ')
 assert_contains "$fork_installer_url_output" "https://raw.githubusercontent.com/Example/fork/main/install.sh"
 
+# A command linked into Homebrew's bin directory can belong to a different installer.
+prefix="$TMPROOT/brew prefix"
+keg="$prefix/Cellar/agora-cli/1.0.0/bin"
+mkdir -p "$keg" "$prefix/bin"
+cat > "$prefix/bin/brew" <<'EOF'
+#!/bin/sh
+[ "$1" = --cellar ] && printf '%s/Cellar\n' "$TEST_BREW_PREFIX"
+EOF
+printf '#!/bin/sh\n' > "$keg/agora"
+chmod +x "$prefix/bin/brew" "$keg/agora"
+ln -s ../Cellar/agora-cli/1.0.0/bin/agora "$prefix/bin/agora"
+(
+  export TEST_BREW_PREFIX="$prefix" PATH="$prefix/bin:$PATH"
+  npm() { return 1; }
+  eval "$(awk '/^detect_managed_install\(\) \{/,/^\}/ { print }' "$INSTALLER")"
+  detect_managed_install
+  [ "$MANAGED_INSTALL" = Homebrew ] || fail "expected the linked keg to be recognized"
+  [ "$MANAGED_UPGRADE_CMD" = "brew upgrade agoraio/tap/agora-cli" ] || fail "incorrect upgrade command"
+  rm "$prefix/bin/agora"
+  cp "$keg/agora" "$prefix/bin/agora"
+  detect_managed_install
+  [ -z "$MANAGED_INSTALL" ] || fail "standalone binary was identified as a managed install"
+)
+ASSERTIONS=$((ASSERTIONS + 3))
+
 printf 'OK: %s installer message assertions passed\n' "$ASSERTIONS"

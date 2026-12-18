@@ -882,12 +882,16 @@ detect_managed_install() {
   fi
 
   if command -v brew >/dev/null 2>&1; then
-    brew_prefix=$(brew --prefix 2>/dev/null || true)
-    if [ -n "$brew_prefix" ] && path_starts_with "$current_path" "$brew_prefix"; then
-      MANAGED_INSTALL="Homebrew"
-      MANAGED_PATH="$current_path"
-      MANAGED_UPGRADE_CMD="brew upgrade agora"
-      return 0
+    brew_cellar=$(brew --cellar 2>/dev/null || true)
+    if [ -n "$brew_cellar" ]; then
+      for keg_binary in "$brew_cellar"/agora-cli/*/bin/agora; do
+        if [ "$current_path" -ef "$keg_binary" ]; then
+          MANAGED_INSTALL="Homebrew"
+          MANAGED_PATH="$current_path"
+          MANAGED_UPGRADE_CMD="brew upgrade agoraio/tap/agora-cli"
+          return 0
+        fi
+      done
     fi
   fi
 
@@ -1342,14 +1346,16 @@ main() {
   need_cmd grep
   need_cmd sed
   need_cmd uname
-  if [ "$OS" != "windows" ]; then
-    need_cmd tar
-  elif ! command -v unzip >/dev/null 2>&1; then
-    # Git Bash can put GNU tar ahead of Windows' ZIP-capable tar.exe.
-    if ! system_dir=$(cygpath -S 2>/dev/null) || [ ! -x "$system_dir/tar.exe" ]; then
-      die "Missing required command: unzip or Windows tar.exe" "$EXIT_MISSING_PREREQ"
+  if [ "$DRY_RUN" = "0" ]; then
+    if [ "$OS" != "windows" ]; then
+      need_cmd tar
+    elif ! command -v unzip >/dev/null 2>&1; then
+      # Git Bash can put GNU tar ahead of Windows' ZIP-capable tar.exe.
+      if ! system_dir=$(cygpath -S 2>/dev/null) || [ ! -x "$system_dir/tar.exe" ]; then
+        die "Missing required command: unzip or Windows tar.exe" "$EXIT_MISSING_PREREQ"
+      fi
+      WINDOWS_TAR="$system_dir/tar.exe"
     fi
-    WINDOWS_TAR="$system_dir/tar.exe"
   fi
 
   TMP=$(mktemp -d)

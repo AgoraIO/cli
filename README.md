@@ -27,6 +27,15 @@ agora --help
 
 The script is served from the Agora CDN (`dl.agora.io`, CloudFront). Binaries download from GitHub by default and automatically fall back to the CDN mirror if GitHub is unreachable; downloads are verified against `checksums.txt` regardless of source.
 
+On macOS or Linux, install the same binary with Homebrew:
+
+```sh
+brew tap agoraio/tap https://github.com/AgoraIO/cli
+brew install agoraio/tap/agora-cli
+```
+
+Use `brew upgrade agoraio/tap/agora-cli` to upgrade and `brew uninstall agoraio/tap/agora-cli` to remove it.
+
 Windows PowerShell 7+:
 
 ```powershell

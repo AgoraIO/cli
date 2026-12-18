@@ -306,7 +306,7 @@ Both installers refuse to overwrite an `agora` binary that came from a package m
 
 | Manager                | Detected by                                                  | Recommended upgrade         |
 | ---------------------- | ------------------------------------------------------------ | --------------------------- |
-| Homebrew (Unix)        | binary path under `brew --prefix`                            | `brew upgrade agora`        |
+| Homebrew (Unix)        | executable linked to the `agora-cli` keg in the Homebrew Cellar | `brew upgrade agoraio/tap/agora-cli` |
 | npm (Unix and Windows) | binary path under `npm prefix -g`                            | `npm uninstall -g agoraio-cli` or re-run the installer with `--replace-npm` |
 | Scoop (Windows)        | `$env:SCOOP` or path contains `\scoop\shims\`                | `scoop update agora`        |
 | Chocolatey (Windows)   | `$env:ChocolateyInstall` or path contains `\chocolatey\bin\` | `choco upgrade agora`       |
@@ -358,7 +358,20 @@ go build -o agora .
 | apt repository                           | Available when `apt-repo.yml` publishes the release | Use the signed repository documented by the release.                                                 |
 | Docker / GHCR                            | Available when release images publish               | `docker run --rm ghcr.io/agoraio/agora-cli:latest --help`                                            |
 | npm wrapper                              | Paused; published package may be stale             | Use the shell installer or download a release archive.                                               |
-| Homebrew / Scoop                         | Coming soon                                         | Use the direct installer until package-manager taps are published.                                   |
+| Homebrew (macOS and Linux)               | Stable releases for arm64 and amd64                 | Follow the [Homebrew installation steps](#homebrew). |
+| Scoop                                    | Coming soon                                         | Use the direct installer. |
+
+### Homebrew
+
+Register the CLI repository as a tap once, then install the formula:
+
+```sh
+brew tap agoraio/tap https://github.com/AgoraIO/cli
+brew install agoraio/tap/agora-cli
+agora version --json
+```
+
+Homebrew verifies the platform archive against the SHA-256 in the formula. It downloads from the Agora CDN with GitHub Releases as a mirror. Run `brew upgrade agoraio/tap/agora-cli` to upgrade or `brew uninstall agoraio/tap/agora-cli` to uninstall. To also remove the tap, run `brew untap agoraio/tap`.
 
 ### npm distribution
 

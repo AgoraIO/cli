@@ -34,6 +34,8 @@ The release workflow (`.github/workflows/release.yml`) then:
    - Rebuilds the signed apt repo on GitHub Pages
    - Requires `APT_SIGNING_KEY` secret + `APT_SIGNING_KEY_ID` variable
 
+4. **Homebrew** waits for the S3 mirror to finish for a stable release. The release job reads the four archive digests from the GitHub Release and opens a PR updating `Formula/agora-cli.rb` in this repository. Review and merge that PR to make the update available through Homebrew.
+
 ## Release notes
 
 Before tagging, ensure [CHANGELOG.md](CHANGELOG.md) has the version section finalized (empty `[Unreleased]`, dated release heading, updated compare links), including any migration or upgrade notes. GoReleaser publishes auto-generated release notes from commits; paste highlights from the CHANGELOG section into the GitHub release description if you want a curated summary.
@@ -101,7 +103,7 @@ Before tagging a real npm release, confirm:
 | `APT_SIGNING_KEY_ID` | variable | Signed apt repo on GitHub Pages |
 | `NPM_TOKEN`          | secret   | Publishing npm platform packages |
 
-Homebrew and Scoop are not part of the current GoReleaser config. Add `brews:` / `scoops:` blocks before documenting them as automated channels.
+The Homebrew job uses the repository token with `contents: write` and `pull-requests: write`. Enable **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings. A maintainer reviews the formula PR.
 
 ## S3 mirror (dl.agora.io)
 
@@ -135,7 +137,7 @@ the CloudFront-fronted S3 mirror so installers work where GitHub is blocked:
 
 | Channel                 | How                                                         |
 | ----------------------- | ----------------------------------------------------------- |
-| Homebrew                | Coming soon; direct installer is current primary macOS path |
+| Homebrew                | CLI repository tap, updated by a PR after stable releases |
 | npm (convenience)       | Paused; do not use until the published package and release credentials are current |
 | apt/deb (Debian/Ubuntu) | apt-repo.yml → GitHub Pages                                 |
 | rpm (RHEL/Fedora)       | Release artifact (.rpm via GoReleaser)                      |
@@ -160,5 +162,6 @@ If a published version is bad:
 - [ ] Configure npm **Trusted Publisher** for `agoraio-cli` (repo: `AgoraIO/cli`, workflow: `release.yml`)
 - [ ] Configure an npm automation token with publish access to the six `agoraio-cli-*` platform packages and store it as `NPM_TOKEN`
 - [ ] Run a `workflow_dispatch` dry-run of the release workflow to validate npm packaging
-- [ ] Add Homebrew and Scoop GoReleaser blocks before announcing those channels
+- [ ] Allow GitHub Actions to create the Homebrew formula update PR in this repository
+- [ ] Add the Scoop bucket before announcing that channel
 - [ ] Submit first Winget manifest PR to `microsoft/winget-pkgs` after the first release
