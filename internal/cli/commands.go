@@ -16,10 +16,11 @@ func (a *App) buildRoot() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "agora",
 		Short: "Manage Agora auth, projects, quickstarts, and developer workflows",
-		Long: `Agora CLI manages three distinct workflows:
+		Long: `Agora CLI supports these developer workflows:
 
   auth        Authenticate this machine with Agora Console
   project     Manage remote Agora project resources and env values
+  convoai     Manage V3 agents, sessions, secrets, numbers and campaigns
   quickstart  Clone official standalone quickstart repositories
   recipes     Discover official Agora recipe repositories
   init        Create a project and quickstart in one onboarding flow
@@ -101,6 +102,7 @@ Use "agora --help --all --json" for a machine-readable command tree (agent tooli
 	root.AddCommand(a.buildAuthCommand())
 	root.AddCommand(a.buildConfigCommand())
 	root.AddCommand(a.buildProjectCommand())
+	root.AddCommand(a.buildConvoAICommand())
 	root.AddCommand(a.buildQuickstartCommand())
 	root.AddCommand(a.buildRecipesCommand())
 	root.AddCommand(a.buildInitCommand())

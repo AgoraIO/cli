@@ -49,6 +49,12 @@ func agoraEnvCatalog() []agoraEnvVar {
 		{Name: "AGORA_PRODUCT_DOCS_URL", Category: "endpoints", Description: "Override the URL used by `agora open --target product-docs`."},
 		{Name: "AGORA_RECIPES_BASE_URL", Category: "endpoints", Description: "Override the versioned Agora recipes API base URL for staging and integration tests.", Default: "https://recipes.agora.io/api/v1"},
 		{Name: "AGORA_QUICKSTART_<TEMPLATE>_REPO_URL", Category: "endpoints", Description: "Override the clone URL for a specific quickstart template (e.g. AGORA_QUICKSTART_NEXTJS_REPO_URL). Used for workshops, internal forks, and integration tests; everyday users do not set this.", Effect: "https:// | ssh:// | git:// | file:// | git@host:path | absolute local path"},
+		// Conversational AI Platform credentials (never emitted as values).
+		{Name: "AGORA_APP_ID", Category: "convoai", Description: "Platform App ID; --app-id or --project takes precedence."},
+		{Name: "AGORA_CUSTOMER_ID", Category: "convoai", Description: "REST Basic authentication customer ID; requires AGORA_CUSTOMER_SECRET."},
+		{Name: "AGORA_CUSTOMER_SECRET", Category: "convoai", Description: "Server-only REST Basic authentication secret; never put in a public frontend variable."},
+		{Name: "AGORA_CONVOAI_TOKEN", Category: "convoai", Description: "Token007 containing the ConvoAI service grant; mutually exclusive with customer credentials."},
+		{Name: "AGORA_AGENTS_V3_BASE_URL", Category: "convoai", Description: "Platform API origin; --endpoint takes precedence.", Default: "https://agents.api.agora.io"},
 		// Telemetry
 		{Name: "AGORA_TELEMETRY_URL", Category: "telemetry", Description: "Global usage telemetry collector URL (never used for CN operations). HTTPS, or loopback HTTP for local tests. No transport without a configured or release-embedded URL."},
 		{Name: "AGORA_TELEMETRY_CN_URL", Category: "telemetry", Description: "CN usage telemetry collector URL. Same rules as AGORA_TELEMETRY_URL. CN events only go here, never to the global collector; without a valid URL CN capture is off."},
