@@ -4,6 +4,9 @@ title: Conversational AI V3
 
 # Conversational AI V3
 
+> Deferred Japan rollout branch: regional support below is staged for a future
+> release and requires service-owner approval and live regional acceptance.
+
 `agora convoai` manages saved agent configurations and the sessions that run them.
 Saving an agent does not start it. `agent_id` is a saved resource UUID;
 `agent_session_id` is the separate 32-character ID returned when a session starts.
@@ -26,11 +29,12 @@ to resolve an App ID through Console login. With neither, the normal local/globa
 project context applies when `AGORA_APP_ID` is unset. Do not combine `--app-id`
 and `--project`.
 
-V3 launches on the global origin `https://agents.api.agora.io`. Japan is deferred
-to a later release and is not part of this rollout. An approved alternative
-GA-compatible test origin can be selected with `--endpoint` or
-`AGORA_AGENTS_V3_BASE_URL`. The CLI does not infer a gateway from model names or
-Console regions. Only origins are accepted, without paths or query
+The default origin is `https://agents.api.agora.io`. For Japan, pass
+`--endpoint https://jp.agents.api.agora.io`, or set
+`AGORA_AGENTS_V3_BASE_URL`. The CLI does not infer the deployment region from a
+model name or Console region. Japan is listed in the pinned Fern contract but
+omitted from the current SDK release specs; confirm availability with the service
+owner before relying on that regional gateway. Only origins are accepted, without paths or query
 strings. HTTPS is required except for loopback mock servers. Redirects are not
 followed with credentials.
 

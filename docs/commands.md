@@ -96,7 +96,7 @@ Configure and manage Conversational AI V3 agents and sessions
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--app-id` | `string` | — | Agora App ID; alternatively AGORA_APP_ID or --project |
-| `--endpoint` | `string` | — | GA-compatible API origin only; Preview is unsupported. Default: https://agents.api.agora.io |
+| `--endpoint` | `string` | — | GA-compatible API origin only; Preview is unsupported. Default: https://agents.api.agora.io (Japan: https://jp.agents.api.agora.io) |
 | `--project` | `string` | — | resolve a Console project name or ID using the existing project context |
 
 ### `agora convoai agent`

@@ -9,6 +9,10 @@
     {
       "url": "https://agents.api.agora.io",
       "description": "Global endpoint for the Conversational AI Platform REST API."
+    },
+    {
+      "url": "https://jp.agents.api.agora.io",
+      "description": "Japan endpoint. Use it for projects that run in Japan."
     }
   ],
   "x-docs-auth-links": {
