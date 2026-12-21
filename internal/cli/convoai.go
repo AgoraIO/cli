@@ -28,7 +28,7 @@ func (a *App) buildConvoAICommand() *cobra.Command {
 		Long: "Manage saved agents and active sessions using the V3 Platform API. Agent IDs identify saved configurations; agent_session_id identifies a running session. Use --file for JSON request bodies and --dry-run to validate without network access. REST credentials are separate from Console login."}
 	root.PersistentFlags().StringVar(&options.AppID, "app-id", "", "Agora App ID; alternatively AGORA_APP_ID or --project")
 	root.PersistentFlags().StringVar(&options.Project, "project", "", "resolve a Console project name or ID using the existing project context")
-	root.PersistentFlags().StringVar(&options.Endpoint, "endpoint", "", "GA-compatible API origin only; Preview is unsupported. Default: https://agents.api.agora.io (Japan: https://jp.agents.api.agora.io)")
+	root.PersistentFlags().StringVar(&options.Endpoint, "endpoint", "", "GA-compatible API origin only; Preview is unsupported. Default: https://agents.api.agora.io")
 	contract, err := convoAIContractOnce()
 	if err != nil {
 		root.RunE = func(*cobra.Command, []string) error { return err }

@@ -52,9 +52,9 @@ applications, Android, or recipes. Voice-agent remains the default.
 
 ### Sources and contract discrepancies
 
-The current source of truth is Fern #72 at commit
-`e7084832ec8d4fd9a15b75254bed09f495abf95c`. Its paths and schemas match all three
-SDK GA alignment branches. The SDK release branches now match its paths and schemas after their PR merges.
+The current snapshot is the global-only SDK release contract at TypeScript commit
+`046caf956451aa7908d32932df86a11bffdd4a4d`. Its paths and schemas match Fern #72
+and all three SDK GA alignment branches. The SDK release branches now match its paths and schemas after their PR merges.
 `internal/cli/convoai/SOURCE.md` records the source hash and comparison evidence.
 
 Historical sources reviewed during the initial audit:
@@ -67,7 +67,7 @@ Historical sources reviewed during the initial audit:
 - `SDK_workspace/CLI-platform-quickstarts.md` and each quickstart's `v3`
   `platform/README.md`, `platform/env.example`, and file inventory.
 
-The supplied contract specifies global/Japan GA origins, `/v1/projects`,
+The supplied contract specifies the global GA origin, `/v1/projects`,
 HTTP 201 session creation, lowercase session statuses, realtime pipelines, and
 `:stop`, `:speak`, `:inject`, `:interrupt`. The initially inspected SDK
 implementations retained older preview defaults and `/sessions/{id}/stop`; the
@@ -268,8 +268,8 @@ GA. The existing unrelated work in the original checkout was preserved.
 
 - Pinned Fern #72 and verified schema/path equality with Go, Python and TypeScript
   `feat/v3-clause-ga-alignment` specs. After the SDK merges, `release/v3-platform` also matches all 36 operations,
-  paths and schemas. SDK server metadata now lists global only; Fern still lists
-  Japan too. Default global behavior agrees; Japan requires confirmation.
+  paths and schemas. The CLI now pins the SDK global-only server metadata. Japan is deferred
+  to a separate branch and does not block the global release or require a Fern change.
 - Added the 36th operation, `session history`, plus nullable update, duration,
   realtime turn detection, header and live-parameter regression coverage.
 - Status filters and GA-only endpoint/retry guidance from reviewer feedback remain.

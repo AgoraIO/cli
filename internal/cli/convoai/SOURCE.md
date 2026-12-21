@@ -1,28 +1,24 @@
 # V3 contract provenance
 
-`openapi.json` is a lossless YAML-to-JSON conversion of
-[platform/fern/openapi.yaml](https://github.com/AgoraIO-Conversational-AI/agora-agent-fern-config/blob/e7084832ec8d4fd9a15b75254bed09f495abf95c/platform/fern/openapi.yaml)
-at Fern commit `e7084832ec8d4fd9a15b75254bed09f495abf95c` (PR #72).
-Source YAML SHA-256: `813d2ab16044cc5a11b203435927c7d300e38a85dea657ae22b575d350a18611`.
+`openapi.json` is a lossless YAML-to-JSON conversion of the SDK release
+[openapi.yaml](https://github.com/AgoraIO/agora-agents-ts/blob/046caf956451aa7908d32932df86a11bffdd4a4d/openapi.yaml),
+commit `046caf956451aa7908d32932df86a11bffdd4a4d`.
+Source YAML SHA-256: `f4ba431c60cd8d33834b9b5de4c22538bbe3a179bdde51b1fed579287de89386`.
 
 ```sh
 ruby -ryaml -rjson -e 'puts JSON.pretty_generate(YAML.load_file(ARGV[0]))' /path/to/openapi.yaml > internal/cli/convoai/openapi.json
 ```
 
-This supersedes the December 17 engineering snapshot. The contract has **36
-operations**, including session history, and uses global/Japan GA origins with
-`/v1/projects/{appid}`. Product V3 does not imply a `/v3` path.
+The Go, Python and TypeScript `release/v3-platform` specifications share Git blob
+`ab5d5ee9f92058c8c6d54537115f13e8e524706e`. This snapshot matches all three,
+including the global-only `servers` metadata. It contains **36 operations** and
+uses `/v1/projects/{appid}`; product V3 does not imply a `/v3` path.
 
-Compared December 21 against the `openapi.yaml` files on all three SDK
-`feat/v3-clause-ga-alignment` branches. All share Git blob
-`d0b32e3f74fb72955b39eba78c5832d33ade6979`; every schema and path matches this
-Fern snapshot. A subsequent recheck after the SDK PR merges confirmed that all three
-`release/v3-platform` branches now share blob
-`ab5d5ee9f92058c8c6d54537115f13e8e524706e`. Their 36 operations, paths and schemas
-match this CLI snapshot. Their only top-level difference is `servers`: the SDK
-release specs list only the global gateway, while this Fern snapshot also lists
-Japan. The CLI defaults to the global gateway; Japan availability remains
-unverified and requires service-owner confirmation before regional acceptance.
+All paths and schemas also match Fern #72 at
+`e7084832ec8d4fd9a15b75254bed09f495abf95c`. Only its server metadata differs:
+Fern still lists Japan. Product direction is global-only for this release;
+Japan is deferred to a separate future branch and is not a GA release blocker.
+The CLI does not need to wait for a Fern metadata update.
 
 Confirmed changes: 72-hour lifecycle limits; nullable agent merge-patch fields
 and variable options; nullable inbound routing; non-null create/update pipeline;
