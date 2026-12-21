@@ -31,6 +31,24 @@ func TestCLIPlatformQuickstartScenarios(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			root := t.TempDir()
 			home := t.TempDir()
+			if kind == "go" && runtime.GOOS == "linux" {
+				// Go reads telemetry mode from the user config directory, not
+				// from a settable GOTELEMETRY environment variable. Seed off
+				// before runtime probes launch Go, so background telemetry
+				// cannot recreate files while t.TempDir cleanup removes home.
+				telemetryDir := filepath.Join(home, "go", "telemetry")
+				if err := os.MkdirAll(telemetryDir, 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(telemetryDir, "mode"), []byte("off\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				probe := exec.Command("go", "env", "GOTELEMETRY")
+				probe.Env = helperEnv(os.Environ(), map[string]string{"XDG_CONFIG_HOME": home})
+				if out, err := probe.CombinedOutput(); err != nil || strings.TrimSpace(string(out)) != "off" {
+					t.Fatalf("test Go telemetry must be off: %s (%v)", out, err)
+				}
+			}
 			repo := createLocalGitRepo(t, platformFixture(kind))
 			api := newFakeCLIBFF()
 			defer api.server.Close()
