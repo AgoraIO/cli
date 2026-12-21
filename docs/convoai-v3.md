@@ -78,8 +78,10 @@ agora convoai agent list --limit 20 --json
 
 Read `data.body.agent_id` from the create result. Put that UUID in the `agent_id`
 field of `examples/convoai/session.json`, choose a channel and one subscriber UID,
-and supply the agent's RTC token in `transport.token` if the project has an App
-Certificate enabled. The CLI does not generate RTC tokens. Never reuse the
+and optionally supply the agent's RTC token in `transport.token`. The service
+generates one when omitted; the CLI does not generate RTC tokens. Server-generated
+tokens expire after 24 hours, so renew `transport.token` before expiry for longer
+RTC sessions. Never reuse the
 subscriber UID as the agent UID.
 
 ```sh
@@ -104,6 +106,37 @@ in saved agents must be `$secrets.<set>.<key>` references. Create them through
 sessions also accept inline provider credentials. Both cascaded and realtime
 pipelines, function tools and MCP server configurations are covered by the pinned
 schema. Provider access and remote endpoint policy remain server-side checks.
+
+## Live session history
+
+```sh
+agora convoai session history <agent_session_id> --json
+```
+
+This performs one read of the running session's conversation window. Replace the
+previous view on refresh; do not append snapshots. `data.body.items` contains
+user/assistant messages and may be empty. The CLI does not cache or persist the
+history. Output contains conversation content, so only redirect it to an intended,
+protected destination. A transcript does not prove that the caller heard audio.
+
+Retention `none` disables reads (403). A session that is not running can return
+409; check `session get`. Missing/inaccessible sessions return 404. API failures
+retain HTTP status/request ID without echoing raw server error bodies.
+
+## Updated GA configuration rules
+
+- Session and call duration limits support up to 72 hours (`259200000` ms).
+- Omit `pipeline` to use defaults on creation. Explicit `null` and `{}` are invalid.
+- Agent updates can clear `instructions`, `messages`, `greeting`, `variables`,
+  and `filler_words` with `null`; `agent_name` and `pipeline` remain non-nullable.
+  A variable definition's `options: null` clears its allowed-values constraint.
+- `number update` accepts `{"inbound":null}` to disable inbound routing.
+- Realtime `turn_detection` and `silence_config` belong on `pipeline`, alongside
+  `mllm`. MLLM headers must be non-sensitive metadata, without secret references.
+- MLLM vendor names are extensible; schema acceptance does not grant provider
+  access. Session updates reject launch-only settings such as `project_id`.
+- Session list supports comma-separated `--status` values and a maximum
+  `--limit 200`. The obsolete `--order` flag is no longer supported.
 
 ## Updates, pagination and errors
 

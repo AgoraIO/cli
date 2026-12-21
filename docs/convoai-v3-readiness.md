@@ -1,21 +1,21 @@
 # Conversational AI V3 release readiness
 
-Reviewed December 17–18, 2026. Branch: `feat/convoai-v3-ga`, based on
-`d620e5b` (v0.2.13 preparation). Worktree: `/private/tmp/agora-cli-v3-ga`.
+Reviewed December 17–21, 2026. Branch: `feat/convoai-v3-ga`, based on
+`d620e5b` (v0.2.13 preparation). Current worktree: `/tmp/agora-cli-v3-sync`.
 
 Implementation commits: `2bf94d4` (V3 API) and `e08d826` (Platform quickstarts).
 
 ## 1. Executive summary
 
-The branch implements the 35 REST operations in the supplied V3 GA contract and
+The branch implements the 36 REST operations in the supplied V3 GA contract and
 adds the nested Platform quickstart scenario for Go, Python and Next.js.
 Existing CLI workflows remain available. The native binary remains standalone.
 
 **Prepared for engineering review and release-candidate validation, not approved
-for GA.** Migration tooling integration and live lifecycle acceptance remain
-blocked. SDK/quickstart alignment and distribution work also need completion.
+for GA.** Live authenticated lifecycle acceptance remains outstanding. Migration tooling
+is a P2 follow-up after the V3 updates, per product direction (#102). SDK/quickstart alignment and distribution work also need completion.
 No production resources were changed, no packages or tags were published, and
-nothing was pushed.
+changes are on PR #101; no release was published.
 
 ## 2. Audit and implementation checklist
 
@@ -24,7 +24,7 @@ nothing was pushed.
       quickstart registry, MCP, JSON envelopes, tests and release workflows.
 - [x] Review the public Platform reference, supplied engineering OpenAPI,
       SDK migration guide, and local Go/Python/TypeScript V3 worktrees.
-- [x] Implement all 35 operations in the supplied specification.
+- [x] Implement all 36 operations in the supplied specification.
 - [x] Add request/response validation, correct identifier handling, authentication,
       ETags, idempotency headers, pagination and sanitized errors.
 - [x] Locate existing conversion logic and document the unavailable migration
@@ -52,13 +52,12 @@ applications, Android, or recipes. Voice-agent remains the default.
 
 ### Sources and contract discrepancies
 
-The source of truth for this implementation is the user-supplied engineering
-file `/Users/hermes/Downloads/rest-api-platform.en.yaml`, SHA-256
-`64a30e0a03162a4b0b5a52647fc72aeb7c1e3e620e79a4ff4eecf7e33176550a`.
-Its lossless JSON conversion is committed under
-`internal/cli/convoai/openapi.json`; `SOURCE.md` documents interpretation limits.
+The current source of truth is Fern #72 at commit
+`e7084832ec8d4fd9a15b75254bed09f495abf95c`. Its paths and schemas match all three
+SDK GA alignment branches. The older SDK release branches remain behind.
+`internal/cli/convoai/SOURCE.md` records the source hash and comparison evidence.
 
-Also reviewed:
+Historical sources reviewed during the initial audit:
 
 - [Published Platform reference](https://docs.agora.io/en/api-reference/api-ref/conversational-ai/platform)
 - [Published OpenAPI source](https://github.com/AgoraIO/docs-portal/blob/main/content/openapi/conversational-ai/rest-api-platform.en.yaml)
@@ -70,10 +69,10 @@ Also reviewed:
 
 The supplied contract specifies global/Japan GA origins, `/v1/projects`,
 HTTP 201 session creation, lowercase session statuses, realtime pipelines, and
-`:stop`, `:speak`, `:inject`, `:interrupt`. The public reference and inspected SDK
-implementations retain older preview defaults and `/sessions/{id}/stop`; the
-TypeScript session-start type still has `STARTING | RUNNING`. The CLI follows
-the supplied specification rather than copying those older assumptions.
+`:stop`, `:speak`, `:inject`, `:interrupt`. The initially inspected SDK
+implementations retained older preview defaults and `/sessions/{id}/stop`; the
+TypeScript session-start type still has `STARTING | RUNNING`. The current SDK alignment branches now match the pinned Fern contract; older
+release branches remain behind.
 
 ## 3. Changes implemented and feature parity
 
@@ -86,6 +85,7 @@ not live service certification.
 | Agent create/list/get/update/delete | None | 5 operations; saved UUID | `convoai agent` | Implemented |
 | Saved and ephemeral session start | None | Separate `agent_session_id`; HTTP 201 | `session start`, `start-ephemeral` | Implemented |
 | Session list/get/update/stop | None | Lowercase state, runtime replacement patches, colon stop | `convoai session` | Implemented |
+| Live conversation history | None | Running-session conversation window | `session history` | Implemented; mocked validation, no persistence |
 | Speech, message injection, interruption | None | Colon actions; dispatch receipts | `session speak/inject/interrupt` | Implemented |
 | Secret sets and secret keys | None | 8 operations; write-only values | `convoai secret` including set-key/delete-key | Implemented |
 | Phone number management | None | 5 operations; SIP/inbound policy | `convoai number` | Implemented |
@@ -96,12 +96,12 @@ not live service certification.
 | Concurrency/idempotency | No Engine behavior | ETags and session idempotency keys | Header flags; no automatic mutation retries | Implemented |
 | Pagination | No Engine behavior | Cursor pages | One page per command, explicit `--cursor` | Implemented |
 | Debugging | Project/install doctor | Session status/failure and request ID | Session retrieval, HTTP status/request IDs, safe errors | Implemented; no live audio validation |
-| Webhook event schemas | Existing project webhook controls | Event schemas included; no receiver endpoint in this contract | Offline schema inspection; existing webhook controls preserved | Optional local receiver/viewer deferred |
+| Webhook event schemas | Existing project webhook controls | Separate notifications contract; no receiver endpoint in this contract | Offline schema inspection; existing webhook controls preserved | Optional local receiver/viewer deferred |
 | V3 Platform scaffolding | Root RTC apps only | Nested upstream apps | Go/Python/Next.js `--scenario platform`, `init --ref` | Implemented; upstream GA pins pending |
 | Existing RTC/Android/recipes | Supported | Separate application workflows | Defaults and layouts preserved | Existing behavior retained and tested |
-| Legacy configuration migration | None | Engineering conversion utility | Clear unavailable error; converted files can be validated | Blocked upstream |
+| Legacy configuration migration | None | Engineering conversion utility | Clear unavailable error; converted files can be validated | P2 follow-up; awaiting engineering utility |
 | AI coding-agent discovery | Introspection and MCP | N/A | New CLI tree, inherited flags, JSON and completions; Platform/ref through existing MCP tools | Implemented |
-| Dedicated MCP tools for the 35 REST operations | None | N/A | CLI commands usable by agents | Optional follow-up |
+| Dedicated MCP tools for the 36 REST operations | None | N/A | CLI commands usable by agents | Optional follow-up |
 
 Implementation details:
 
@@ -215,14 +215,14 @@ live integration evidence. No production resource was created or changed.
 
 | Priority | Affected command/workflow | Expected behavior | Actual behavior | Recommended resolution |
 | --- | --- | --- | --- | --- |
-| **P0** | `convoai migrate` | Reuse engineering conversion, preserve originals and validate output, with dry run where supported | No supported utility/interface located; command reports unavailable and changes nothing | Engineering supplies repository, version and invocation/library contract. Integrate it with fixture-based legacy migration tests before GA. |
+| **P2** | `convoai migrate` | Reuse engineering conversion, preserve originals and validate output, with dry run where supported | No supported utility/interface located; command reports unavailable and changes nothing | Engineering supplies repository, version and invocation/library contract. Integrate it with fixture-based legacy migration tests after the V3 updates; not a release gate by itself. |
 | **P0** | All authenticated lifecycle commands, especially session start/update/actions/stop | Verified lifecycle on approved GA test gateway/project | Only mocks/schema checks; no credentials or designated environment | Supply a disposable test project and approved test endpoint. Validate saved/ephemeral lifecycle, auth failures, redaction and cleanup; capture request IDs. Do not use production. |
-| **P1** | `init` / `quickstart create --scenario platform` runtime | Upstream V3 apps run against the same GA contract | Upstream branches retain preview SDK pins/defaults; inspected SDKs use old stop routes/start types | SDK/quickstart owners update routes, 201/lowercase responses, pins and origin defaults; merge V3 layouts into default branches and run app acceptance. Continue explicit `--ref v3` before merge. |
-| **P1** | `agent create/update --dry-run`, `convoai schema` | Schema and prose agree | Pipeline `{}` and nullable greeting prose conflict with schema; header still says realtime omitted | API/docs owners publish corrected, versioned specification. Until then omit default pipeline or use null, and do not rely on nullable greeting patches. Update snapshot/tests with approved resolution. |
+| **P1** | `init` / `quickstart create --scenario platform` runtime | Upstream V3 apps run against the same GA contract | Initial quickstart audit found preview pins/defaults; final app runtime acceptance has not run | SDK alignment specs now match; quickstart owners still need final pins and app acceptance; merge V3 layouts into default branches and run app acceptance. Continue explicit `--ref v3` before merge. |
+| Resolved locally | `agent create/update`, `number update`, `convoai schema` | Match the latest engineering contract | Fern #72 pinned; nullable patches and 72-hour limits tested | Validate against the deployed GA service under #103. |
 | **P1** | npm install / release distribution | Release package contains runnable wrapper and publishing is enabled intentionally | Main lacks declared `bin/agora.js`; npm publishing is disabled | Land the existing npm work in PR #91, resolve integration conflicts, run its package install matrix and registry smoke checks before promoting the RC. Do not duplicate that implementation here. |
-| **P1** | Cross-platform CLI execution | Windows/Linux runtime tests pass on final revision | macOS suite passed; six binaries compile, but other OS tests were not executed here | Run normal CI matrix on this branch before merge/release. |
+| CI gate | Cross-platform CLI execution | Windows/Linux/macOS checks pass on final revision | All seven checks passed on 96904a1 | Rerun the matrix for this spec-sync commit. |
 | **P2** | Homebrew distribution | Supported tap/formula tracks RC/GA policy | Main has only a draft formula; separate PR #92 owns this work | Complete Homebrew PR acceptance and distribution handoff independently. |
-| **P2** | Live logs/transcripts and MCP-only hosts | Optional streaming viewer and direct Platform MCP tools | Session state/request IDs and CLI commands are available; no new local webhook receiver or 35-tool MCP expansion | Add only after a supported event/retrieval contract and clear product requirement. |
+| **P2** | Live logs/transcripts and MCP-only hosts | Optional streaming viewer and direct Platform MCP tools | Session state/request IDs and CLI commands are available; no new local webhook receiver or 36-tool MCP expansion | Add only after a supported event/retrieval contract and clear product requirement. |
 
 ## 8. Documentation and skills handoff
 
@@ -261,43 +261,22 @@ cosign, package publishing and registry installation are not claimed as validate
 ## 10. GA assessment
 
 The in-repository implementation is ready for review and controlled RC testing.
-It is **not GA-ready** until the P0 migration and live-acceptance gates are met.
+It is **not GA-ready** until the P0 live-acceptance gate is met. Migration is a separate follow-up.
 Resolve the P1 SDK/quickstart, schema, npm and cross-platform checks before public
 GA. The existing unrelated work in the original checkout was preserved.
 
-## December 21 review follow-up
+## December 21 contract alignment and release scope
 
-PR #101 and linked acceptance issues were reviewed for new feedback:
-
-- Fixed session `list --status` validation: single and comma-separated values are
-  validated as an array and sent as one comma-separated query parameter. Tests
-  cover dry runs, wire serialization, and invalid/empty entries (#103).
-- Documented GA-only endpoint compatibility, rejected the known incompatible
-  Preview host before authentication or requests, and strengthened uncertain
-  session-start recovery guidance. Tests assert that unexpected successful
-  responses are not retried or exposed as raw payloads.
-- A credential-free `curl --head --max-time 20 https://agents.api.agora.io`
-  completed TLS verification and returned HTTP 404 at the root on December 21.
-  This supersedes the December 18 TLS failure for this observation only; no
-  authenticated lifecycle or telephony acceptance was performed.
-- **P1, contract decision required (#105):** session duration limits differ
-  between the pinned CLI contract (one hour) and the reviewed Docs candidate
-  (72 hours). Pipeline nullability and clearing variable options/inbound routing
-  also conflict across schemas or prose. Keep the pinned contract until the API
-  owner approves a replacement; do not silently infer service behavior.
-- **P1, external owners (#104, #110):** quickstart SDK pins and form field mappings,
-  tutorial/package compatibility, and nested telephony duration units still need
-  upstream acceptance. Preview test results do not substitute for GA validation.
-
-Migration integration (#102) and authenticated GA lifecycle acceptance (#103)
-remain P0 release gates. These changes do not certify GA readiness.
-
-Subsequent engineering update: Fern PR #72 at
-`e7084832ec8d4fd9a15b75254bed09f495abf95c` contains a newer candidate with session
-history, 72-hour duration limits, and nullable update definitions. Its PR body
-still describes the older 35-operation scope; inspect the file at the commit.
-Docs PR #1761 is merged and #1762 carries further nullability alignment.
-The CLI has not yet imported this newer candidate. Engineering indicated a CLI
-specification update PR is in preparation; coordinate that change rather than
-introducing competing contract edits. Issue #105 remains open until the CLI
-pin, semantic validation, command discovery and regression tests are aligned.
+- Pinned Fern #72 and verified schema/path equality with Go, Python and TypeScript
+  `feat/v3-clause-ga-alignment` specs. Older `release/v3-platform` specs have 32
+  operations and must not be used as the GA source.
+- Added the 36th operation, `session history`, plus nullable update, duration,
+  realtime turn detection, header and live-parameter regression coverage.
+- Status filters and GA-only endpoint/retry guidance from reviewer feedback remain.
+- All seven hosted checks passed on 96904a1, including macOS. This update needs
+  its own full checks; previous results are not evidence for a new commit.
+- A credential-free HTTPS check verified the GA origin's certificate on December
+  21, but authenticated lifecycle acceptance has not run (#103).
+- Migration integration is now P2 (#102), after the V3 updates. If direct API
+  management retains unresolved release blockers, revisit shipping that surface
+  separately from onboarding/quickstart updates. Do not waive live acceptance.

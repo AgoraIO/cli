@@ -130,7 +130,7 @@ func TestConvoAIAllOperationsAndSchemas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(c.Operations) != 35 {
+	if len(c.Operations) != 36 {
 		t.Fatalf("operations: %d", len(c.Operations))
 	}
 	seen := map[string]bool{}
@@ -334,5 +334,144 @@ func TestConvoAISessionStatusFilters(t *testing.T) {
 				t.Fatalf("requests=%d want=%d", requests, want)
 			}
 		})
+	}
+}
+
+func TestConvoAILatestContractValidation(t *testing.T) {
+	cases := []struct {
+		name, op, body string
+		valid          bool
+	}{
+		{"two hour session", "start-session", `{"agent_id":"` + testPlatformAgentID + `","transport":{"type":"rtc","channel":"demo","subscribe_uids":["2"]},"lifecycle":{"max_duration_ms":7200000}}`, true},
+		{"72 hour limit", "start-session", `{"agent_id":"` + testPlatformAgentID + `","transport":{"type":"rtc","channel":"demo","subscribe_uids":["2"]},"lifecycle":{"max_duration_ms":259200000}}`, true},
+		{"over 72 hours", "start-session", `{"agent_id":"` + testPlatformAgentID + `","transport":{"type":"rtc","channel":"demo","subscribe_uids":["2"]},"lifecycle":{"max_duration_ms":259200001}}`, false},
+		{"null create pipeline", "create-agent", `{"agent_name":"Demo","pipeline":null}`, false},
+		{"empty create pipeline", "create-agent", `{"agent_name":"Demo","pipeline":{}}`, false},
+		{"clear update fields", "update-agent", `{"instructions":null,"messages":null,"greeting":null,"filler_words":null,"variables":null}`, true},
+		{"clear variable options", "update-agent", `{"variables":{"plan":{"options":null,"description":null}}}`, true},
+		{"null update pipeline", "update-agent", `{"pipeline":null}`, false},
+		{"null agent name", "update-agent", `{"agent_name":null}`, false},
+		{"clear inbound", "update-number", `{"inbound":null}`, true},
+		{"null number", "update-number", `{"number":null}`, false},
+		{"realtime turn detection", "create-agent", `{"agent_name":"Demo","pipeline":{"mode":"realtime","mllm":{"vendor":"openai","credential":{"mode":"byok"}},"turn_detection":{"type":"server_vad","start_of_speech_sensitivity":"high"},"silence_config":{"enabled":true,"timeout_ms":1000,"action":"speak","content":"Hello"}}}`, true},
+		{"nested realtime turn detection", "create-agent", `{"agent_name":"Demo","pipeline":{"mode":"realtime","mllm":{"vendor":"openai","credential":{"mode":"byok"},"turn_detection":{"type":"server_vad"}}}}`, false},
+		{"extensible vendor", "create-agent", `{"agent_name":"Demo","pipeline":{"mode":"realtime","mllm":{"vendor":"future-provider","credential":{"mode":"byok"}}}}`, true},
+		{"empty vendor", "create-agent", `{"agent_name":"Demo","pipeline":{"mode":"realtime","mllm":{"vendor":"","credential":{"mode":"byok"}}}}`, false},
+		{"realtime metadata", "create-agent", `{"agent_name":"Demo","pipeline":{"mode":"realtime","mllm":{"vendor":"openai","credential":{"mode":"byok"},"headers":{"X-Trace":"trace"}}}}`, true},
+		{"realtime secret header", "create-agent", `{"agent_name":"Demo","pipeline":{"mode":"realtime","mllm":{"vendor":"openai","credential":{"mode":"byok"},"headers":{"X-Api-Key":"$secrets.model.key"}}}}`, false},
+		{"realtime referenced header", "create-agent", `{"agent_name":"Demo","pipeline":{"mode":"realtime","mllm":{"vendor":"openai","credential":{"mode":"byok"},"headers":{"X-Trace":"$secrets.model.key"}}}}`, false},
+		{"live voice update", "update-session", `{"agent":{"overrides":{"pipeline":{"mllm":{"params":{"voice":"coral"}}}}}}`, true},
+		{"launch only update", "update-session", `{"agent":{"overrides":{"pipeline":{"mllm":{"params":{"project_id":"project"}}}}}}`, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var body any
+			if err := json.Unmarshal([]byte(tc.body), &body); err != nil {
+				t.Fatal(err)
+			}
+			err := convoAIValidateBody(platformOperation(t, tc.op), body)
+			if (err == nil) != tc.valid {
+				t.Fatalf("valid=%v err=%v", tc.valid, err)
+			}
+		})
+	}
+}
+
+func TestConvoAIHistoryCommand(t *testing.T) {
+	for _, status := range []int{200, 401, 403, 404, 409} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			requests := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests++
+				if r.Method != "GET" || r.URL.Path != "/v1/projects/"+testPlatformAppID+"/sessions/"+testPlatformSessionID+"/history" {
+					t.Error(r.Method, r.URL.Path)
+				}
+				w.Header().Set("Cache-Control", "no-store")
+				w.WriteHeader(status)
+				if status == 200 {
+					_, _ = io.WriteString(w, `{"agent_session_id":"`+testPlatformSessionID+`","status":"running","items":[{"role":"user","content":"Hello","turn_id":1,"audio_processing_delay_ms":0}]}`)
+				} else {
+					_, _ = io.WriteString(w, `{"detail":"DO_NOT_PRINT_SECRET"}`)
+				}
+			}))
+			defer server.Close()
+			env := map[string]string{"AGORA_HOME": t.TempDir(), "AGORA_APP_ID": testPlatformAppID, "AGORA_AGENTS_V3_BASE_URL": server.URL, "AGORA_CUSTOMER_ID": "", "AGORA_CUSTOMER_SECRET": "", "AGORA_CONVOAI_TOKEN": "TEST_TOKEN", "DO_NOT_TRACK": "1"}
+			result := runCLI(t, []string{"convoai", "session", "history", testPlatformSessionID, "--json"}, cliRunOptions{env: env})
+			if requests != 1 || (result.exitCode == 0) != (status == 200) || strings.Contains(result.stdout+result.stderr, "DO_NOT_PRINT_SECRET") {
+				t.Fatal(result.stdout, result.stderr)
+			}
+			if status == 200 && (!strings.Contains(result.stdout, `"command":"convoai session history"`) || !strings.Contains(result.stdout, `"content":"Hello"`)) {
+				t.Fatal(result.stdout)
+			}
+			if status == 401 && result.exitCode != 3 {
+				t.Fatal(result.exitCode)
+			}
+			if status == 403 && !strings.Contains(result.stdout, "retention none") {
+				t.Fatal(result.stdout)
+			}
+			if status == 409 && !strings.Contains(result.stdout, "running session") {
+				t.Fatal(result.stdout)
+			}
+		})
+	}
+}
+
+func TestConvoAIPinnedRequestExamples(t *testing.T) {
+	var doc struct {
+		Paths map[string]map[string]struct {
+			ID          string `json:"operationId"`
+			RequestBody struct {
+				Content map[string]struct {
+					Example  any `json:"example"`
+					Examples map[string]struct {
+						Value any `json:"value"`
+					} `json:"examples"`
+				} `json:"content"`
+			} `json:"requestBody"`
+		} `json:"paths"`
+	}
+	if err := json.Unmarshal(convoAISpec, &doc); err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, methods := range doc.Paths {
+		for _, operation := range methods {
+			media := operation.RequestBody.Content["application/json"]
+			examples := []any{}
+			if media.Example != nil {
+				examples = append(examples, media.Example)
+			}
+			for _, example := range media.Examples {
+				if example.Value != nil {
+					examples = append(examples, example.Value)
+				}
+			}
+			for _, example := range examples {
+				count++
+				if err := convoAIValidateBody(platformOperation(t, operation.ID), example); err != nil {
+					t.Errorf("%s example: %v", operation.ID, err)
+				}
+			}
+		}
+	}
+	if count == 0 {
+		t.Fatal("no upstream request examples checked")
+	}
+}
+
+func TestConvoAISessionListGAFlags(t *testing.T) {
+	for _, tc := range []struct {
+		args  []string
+		valid bool
+	}{
+		{[]string{"--limit", "200"}, true},
+		{[]string{"--limit", "201"}, false},
+		{[]string{"--order", "desc"}, false},
+	} {
+		args := append([]string{"convoai", "session", "list", "--dry-run", "--json"}, tc.args...)
+		result := runCLI(t, args, cliRunOptions{env: map[string]string{"AGORA_HOME": t.TempDir(), "AGORA_AGENTS_V3_BASE_URL": "", "AGORA_APP_ID": "", "DO_NOT_TRACK": "1"}})
+		if (result.exitCode == 0) != tc.valid {
+			t.Fatal(result.stdout, result.stderr)
+		}
 	}
 }

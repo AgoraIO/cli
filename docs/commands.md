@@ -390,6 +390,14 @@ Retrieve a session
 |------|------|---------|-------------|
 | `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
 
+### `agora convoai session history`
+
+Read conversation history
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
 ### `agora convoai session inject`
 
 Inject a user message
@@ -418,7 +426,6 @@ List sessions
 | `--cursor` | `string` | — | The `next_cursor` value from the previous page of results. Omit it to get the first page. The cursor is opaque, so pass it back unchanged. |
 | `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
 | `--limit` | `string` | — | The maximum number of sessions to return on each page. |
-| `--order` | `string` | — | The sort order of the results:  - `create_ts.desc`: Newest first. - `create_ts.asc`: Oldest first. |
 | `--started-after` | `string` | — | Return only sessions that started after this time, as a Unix timestamp in seconds. Defaults to two hours before the request. |
 | `--started-before` | `string` | — | Return only sessions that started before this time, as a Unix timestamp in seconds. Defaults to the time of the request. |
 | `--status` | `string` | — | The statuses to include, separated by commas, for example `running,stopped`. Valid statuses are `idle`, `starting`, `running`, `stopping`, `stopped`, and `failed`. |

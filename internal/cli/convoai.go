@@ -281,6 +281,13 @@ func (a *App) runConvoAIOperation(cmd *cobra.Command, op convoAIOperation, optio
 	defer response.Body.Close()
 	requestID := convoAISafeRequestID(response.Header.Get("Agora-Request-Id"))
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		if op.Verb == "history" && (response.StatusCode == 403 || response.StatusCode == 409) {
+			message := "History access denied. Check project permissions and the session data policy; retention none disables history reads."
+			if response.StatusCode == 409 {
+				message = "Live history requires a running session. Use session get with the same agent_session_id to check its state."
+			}
+			return nil, &cliError{Code: "CONVOAI_API_ERROR", HTTPStatus: response.StatusCode, RequestID: requestID, Message: message}
+		}
 		return nil, convoAIHTTPError(response.StatusCode, requestID)
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, convoAIMaxBody+1))

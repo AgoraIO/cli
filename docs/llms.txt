@@ -175,3 +175,7 @@ in argv. Read-only GET output redacts credentials and is not a restorable backup
 The engineering migration utility is not integrated: convoai migrate reports
 CONVOAI_MIGRATION_UNAVAILABLE. Never infer a converter or claim a successful
 migration from a schema validation alone.
+
+Read live history: agora convoai session history <agent_session_id> --json
+Replace history snapshots rather than appending; retention none disables reads.
+Migration tooling is a post-V3 follow-up, not a release gate by itself.

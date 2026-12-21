@@ -1,7 +1,7 @@
 # Agora CLI
 
 Conversational AI V3: use `agora convoai` for saved agents, active sessions,
-secret sets, phone numbers and campaigns. See the [V3 guide](docs/convoai-v3.md)
+live conversation history, secret sets, phone numbers and campaigns. See the [V3 guide](docs/convoai-v3.md)
 for authentication, dry runs, migration requirements and Platform quickstarts.
 
 ```sh

@@ -17,11 +17,13 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ### Fixed
 
+- Align the pinned V3 contract with Fern #72 and the SDK GA alignment branches: 72-hour limits, nullable patches, realtime settings, and session history. Remove the obsolete session-list `--order` flag. Migration tooling is deferred to a follow-up. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
 - Validate single and comma-separated session status filters as arrays; clarify GA-only endpoints, reject the incompatible Preview host before requests, and document safe recovery after uncertain session starts. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 ### Added
 
-- Add `agora convoai` with the 35 operations in the engineering V3 Platform contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors.
+- Add `agora convoai` with the 36 operations in the engineering V3 Platform contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors.
 - Add the nested `platform` quickstart scenario for Go, Python and Next.js, server-only REST credentials, and `init --ref`. Existing voice-agent defaults, RTC layouts, Android and recipes are preserved.
 - Add V3 examples, migration guidance and an offline OpenAPI schema command. The engineering migration utility is an outstanding integration dependency; `convoai migrate` reports its unavailability without modifying files.
 

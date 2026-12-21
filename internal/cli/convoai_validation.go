@@ -71,9 +71,9 @@ func convoAIValidateAgent(agent map[string]any, saved bool) error {
 		}
 	}
 	if pipeline["mode"] == "realtime" {
-		for _, field := range []string{"asr", "llm", "tts", "turn_detection", "silence_config"} {
+		for _, field := range []string{"asr", "llm", "tts"} {
 			if _, ok := pipeline[field]; ok {
-				return convoAIInvalid("Realtime pipelines cannot include cascaded ASR, LLM, TTS, turn detection or silence settings.")
+				return convoAIInvalid("Realtime pipelines cannot include cascaded ASR, LLM or TTS stages.")
 			}
 		}
 	}
@@ -117,6 +117,12 @@ func convoAIValidateAgent(agent map[string]any, saved bool) error {
 		if headers, ok := stage["headers"].(map[string]any); ok {
 			for key, value := range headers {
 				lower := strings.ToLower(key)
+				if name == "mllm" {
+					text, _ := value.(string)
+					if strings.Contains(text, "$secrets.") || strings.Contains(lower, "key") || strings.Contains(lower, "token") || strings.Contains(lower, "secret") || strings.Contains(lower, "password") || strings.Contains(lower, "credential") || lower == "cookie" || lower == "authorization" || lower == "proxy-authorization" {
+						return convoAIInvalid("Realtime provider headers accept only non-sensitive metadata, without credentials or secret references. Use credential.fields for provider authentication.")
+					}
+				}
 				if lower == "authorization" || lower == "host" || lower == "content-length" {
 					return convoAIInvalid("Provider authentication and transport headers are reserved; use credential.fields.")
 				}

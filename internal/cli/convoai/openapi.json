@@ -381,6 +381,19 @@
                       "vendor": "openai",
                       "style": "openai",
                       "model": "<model_name>"
+                    },
+                    "tts": {
+                      "credential": {
+                        "mode": "managed"
+                      },
+                      "vendor": "minimax",
+                      "params": {
+                        "model": "speech-2.6-turbo",
+                        "voice_setting": {
+                          "voice_id": "English_captivating_female1",
+                          "speed": 1
+                        }
+                      }
                     }
                   },
                   "create_ts": 1786543331,
@@ -667,7 +680,7 @@
                   "status": "running",
                   "agent_name": "Customer Support Agent",
                   "agent_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
-                  "start_ts": 1737111453,
+                  "start_ts": 1737111452,
                   "stop_ts": null,
                   "labels": {
                     "customer_tier": "enterprise"
@@ -756,9 +769,6 @@
           },
           {
             "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Order"
           }
         ],
         "responses": {
@@ -935,7 +945,7 @@
                   "status": "running",
                   "agent_name": "",
                   "agent_id": null,
-                  "start_ts": 1737111453,
+                  "start_ts": 1737111452,
                   "stop_ts": null,
                   "failure": null
                 }
@@ -991,9 +1001,6 @@
                       "stop_ts": null,
                       "agent_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
                       "create_ts": 1737111452,
-                      "labels": {
-                        "customer_tier": "enterprise"
-                      },
                       "failure": null
                     }
                   },
@@ -1098,11 +1105,8 @@
                   "status": "running",
                   "agent_name": "Customer Support Agent",
                   "agent_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
-                  "start_ts": 1737111453,
+                  "start_ts": null,
                   "stop_ts": null,
-                  "labels": {
-                    "customer_tier": "enterprise"
-                  },
                   "failure": null
                 }
               }
@@ -2903,7 +2907,7 @@
                   "agent_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
                   "status": "stopping",
                   "create_ts": 1737111452,
-                  "start_ts": 1737111453,
+                  "start_ts": null,
                   "stop_ts": null,
                   "failure": null
                 }
@@ -3232,6 +3236,153 @@
           }
         }
       }
+    },
+    "/v1/projects/{appid}/sessions/{agent_session_id}/history": {
+      "get": {
+        "tags": [
+          "Sessions"
+        ],
+        "operationId": "get-session-history",
+        "summary": "Read conversation history",
+        "description": "Read user and assistant messages for a session. Each request reads the runtime directly while the session is running. Retention `none` disables this read. Future releases may also return retained history for completed sessions; use `GET /sessions/{agent_session_id}` to check liveness.",
+        "x-docs-sections": [
+          {
+            "position": "after-description",
+            "markdown": "Use the `agent_session_id` returned when the session started. Replace the previous view on each refresh rather than appending successive reads; the runtime may merge entries and omit older turns.\n\n`start_ts` is in Unix seconds, matching other Platform `*_ts` fields. Speech timing fields (`speech_started_ms`, `speech_ended_ms`, `audio_processing_delay_ms`) use Unix milliseconds or elapsed milliseconds and are included only when measured by the runtime. Sessions started with `data_policy.retention` set to `none` return `403` with reason `HistoryDisabled`."
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AppId"
+          },
+          {
+            "$ref": "#/components/parameters/AgentSessionId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Conversation messages for the session, including an empty `items` array before the first committed message.",
+            "headers": {
+              "Agora-Request-Id": {
+                "$ref": "#/components/headers/Agora-Request-Id"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionHistory"
+                },
+                "examples": {
+                  "active": {
+                    "summary": "Running session conversation",
+                    "value": {
+                      "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
+                      "status": "running",
+                      "start_ts": 1737111452,
+                      "items": [
+                        {
+                          "role": "user",
+                          "content": "Is my order ready?",
+                          "turn_id": 1,
+                          "speech_started_ms": 1737111454100,
+                          "speech_ended_ms": 1737111455500,
+                          "audio_processing_delay_ms": 38
+                        },
+                        {
+                          "role": "assistant",
+                          "content": "Let me check.",
+                          "turn_id": 1
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "This session does not allow history retrieval.",
+            "headers": {
+              "Agora-Request-Id": {
+                "$ref": "#/components/headers/Agora-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "HistoryDisabled": {
+                    "summary": "HistoryDisabled",
+                    "value": {
+                      "reason": "HistoryDisabled",
+                      "detail": "This session does not allow history retrieval."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No accessible session remains in this project. An erased session can also return 404.",
+            "headers": {
+              "Agora-Request-Id": {
+                "$ref": "#/components/headers/Agora-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "TaskNotFound": {
+                    "summary": "TaskNotFound",
+                    "value": {
+                      "reason": "TaskNotFound",
+                      "detail": "No accessible session remains in this project. An erased session can also return 404."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`TaskNotRunning`: Live conversation history is currently available only while the session is running.",
+            "headers": {
+              "Agora-Request-Id": {
+                "$ref": "#/components/headers/Agora-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "TaskNotRunning": {
+                    "summary": "TaskNotRunning",
+                    "value": {
+                      "reason": "TaskNotRunning",
+                      "detail": "This view is available only while the session is running."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3373,24 +3524,6 @@
           "default": "create_ts.desc"
         },
         "description": "The sort order of the results:\n\n- `create_ts.desc`: Newest first.\n- `create_ts.asc`: Oldest first."
-      },
-      "AgoraSignatureV2": {
-        "name": "Agora-Signature-V2",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string"
-        },
-        "description": "An HMAC-SHA256 signature of the raw request body, made with your webhook's signing secret and hex-encoded. Use this signature when you can. Compute the same signature over the unchanged raw body, before you parse it, and reject the notification if they don't match."
-      },
-      "AgoraSignature": {
-        "name": "Agora-Signature",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string"
-        },
-        "description": "An HMAC-SHA1 signature of the raw request body, for compatible integrations. Verify it against the unchanged raw body."
       }
     },
     "headers": {
@@ -3402,6 +3535,12 @@
       },
       "ETag": {
         "description": "The current version of the resource. Pass this value in the `If-Match` header of your next update or delete request for this resource.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Cache-Control": {
+        "description": "Response caching directive (`no-store` for sensitive session history responses).",
         "schema": {
           "type": "string"
         }
@@ -3579,11 +3718,11 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "A stable runtime error code, for example `provider_error`."
+            "description": "A stable runtime error code. Returns `runtime_error` in GA; additional codes may be added in future releases."
           },
           "provider": {
             "type": "string",
-            "description": "The model provider that caused the failure, for example `openai`."
+            "description": "The model provider that caused the failure, when reported by the runtime (omitted when unavailable)."
           },
           "message": {
             "type": "string",
@@ -3692,12 +3831,80 @@
           "extract": {
             "type": "boolean",
             "default": false,
-            "description": "Whether to extract this variable from the transcript after the session ends. The Preview API doesn't return the extracted values. When `true`, `description` is required. An agent can have up to 50 extract variables."
+            "description": "Whether to extract this variable from the transcript after the session ends. This API doesn't return the extracted values. When `true`, `description` is required. An agent can have up to 50 extract variables."
           },
           "description": {
             "type": "string",
             "maxLength": 2000,
             "description": "What the variable means. Required when `extract` is `true`, where it serves as the extraction instruction."
+          }
+        }
+      },
+      "VariableDefinitionUpdate": {
+        "type": "object",
+        "description": "Partial merge-patch update for a variable definition. Omit fields to keep their saved values, or set nullable fields such as `options` or `description` to `null` to remove them.",
+        "properties": {
+          "type": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "str",
+                  "int",
+                  "float",
+                  "bool",
+                  "date",
+                  "datetime"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The data type of the variable value. Pass `date` and `datetime` values as ISO 8601 strings, for example `\"2026-09-30\"` and `\"2026-09-30T14:00:00Z\"`."
+          },
+          "required": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a value is required in `values` when you start a session, or in each campaign contact."
+          },
+          "options": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The allowed values, 1 to 100 unique items of the declared `type`. Set to `null` to remove the allowed-values list."
+          },
+          "extract": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether to extract this variable from the transcript after the session ends."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "What the variable means. Set to `null` to remove the description (only when `extract` is `false`)."
           }
         }
       },
@@ -4663,14 +4870,7 @@
             "$ref": "#/components/schemas/Greeting"
           },
           "pipeline": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Pipeline"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/Pipeline"
           },
           "filler_words": {
             "$ref": "#/components/schemas/FillerWords"
@@ -4694,14 +4894,7 @@
             "$ref": "#/components/schemas/Greeting"
           },
           "pipeline": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Pipeline"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/Pipeline"
           },
           "filler_words": {
             "$ref": "#/components/schemas/FillerWords"
@@ -4716,42 +4909,65 @@
             "$ref": "#/components/schemas/AgentName"
           },
           "instructions": {
-            "$ref": "#/components/schemas/Instructions"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Instructions"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "messages": {
-            "$ref": "#/components/schemas/Messages"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Messages"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "variables": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "propertyNames": {
               "pattern": "^[a-z][a-z0-9_]{0,63}$"
             },
             "additionalProperties": {
               "oneOf": [
                 {
-                  "$ref": "#/components/schemas/VariableDefinition"
+                  "$ref": "#/components/schemas/VariableDefinitionUpdate"
                 },
                 {
                   "type": "null"
                 }
               ]
             },
-            "description": "Changes to the variables, keyed by variable name. Each definition you pass merges into the saved definition field by field, so set a field such as `options` to `null` to remove it. Set a variable to `null` to remove the variable."
+            "description": "Changes to the variables, keyed by variable name. Each definition you pass merges into the saved definition field by field, so set a field such as `options` to `null` to remove it. Set a variable to `null` to remove the variable, or set `variables` to `null` to clear all variables."
           },
           "greeting": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": true,
             "description": "Changes to the greeting. Pass any of the `greeting` fields of [Create an agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Set it to `null` to remove the greeting."
           },
           "pipeline": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Changes to the pipeline. Pass any of the `pipeline` fields of [Create an agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Nested objects merge field by field. When you change `turn_detection.end_of_speech.type` to `vad`, the semantic-only fields `max_wait_ms` and `pause_state_enabled` are cleared for you. The agent keeps a cascaded profile and a realtime profile: pass only `mode` (`cascaded` or `realtime`) to switch back to the saved profile, or pass `llm` or `mllm` without `mode` to edit a profile without switching. The first switch to `realtime` needs a complete `mllm`."
+            "description": "Changes to the active pipeline. Pass any of the `pipeline` fields of [Create an agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Nested objects merge field by field. Omit `pipeline` to keep it unchanged; `null` is not allowed. Omit `mode` to edit the active pipeline in place, or set `mode` (`cascaded` or `realtime`) to switch modes (switching requires the target mode's required stages). When you change `turn_detection.end_of_speech.type` to `vad`, the semantic-only fields `max_wait_ms` and `pause_state_enabled` are cleared for you; when you change a realtime `turn_detection.type`, the previous variant's fields are cleared."
           },
           "filler_words": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": true,
-            "description": "Changes to the filler words. Pass any of the `filler_words` fields of [Create an agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent)."
+            "description": "Changes to the filler words. Pass any of the `filler_words` fields of [Create an agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Set it to `null` to remove filler words."
           }
         }
       },
@@ -4785,7 +5001,7 @@
             "$ref": "#/components/schemas/Greeting"
           },
           "pipeline": {
-            "$ref": "#/components/schemas/SavedPipeline"
+            "$ref": "#/components/schemas/Pipeline"
           },
           "filler_words": {
             "$ref": "#/components/schemas/FillerWords"
@@ -4929,7 +5145,7 @@
             "type": "integer",
             "minimum": 5000,
             "description": "Hang up when nobody on the call has spoken for this many milliseconds. This is separate from `pipeline.silence_config`, which only prompts the user.",
-            "maximum": 3600000
+            "maximum": 259200000
           },
           "end_call": {
             "$ref": "#/components/schemas/EndCallPolicy"
@@ -4937,8 +5153,8 @@
           "max_call_duration_ms": {
             "type": "integer",
             "minimum": 1000,
-            "maximum": 3600000,
-            "description": "The maximum length of the call in milliseconds, measured from when it is answered, up to 1 hour (`3600000` ms)."
+            "maximum": 259200000,
+            "description": "The maximum length of the call in milliseconds, measured from when it is answered, up to 72 hours (`259200000` ms). Enforced at whole-second resolution (truncated toward zero; for example, `1500` ms is enforced as `1000` ms)."
           },
           "transfer_enabled": {
             "type": "boolean",
@@ -4968,7 +5184,7 @@
           "max_silence_duration_ms": {
             "type": "integer",
             "minimum": 5000,
-            "maximum": 3600000,
+            "maximum": 259200000,
             "description": "Hang up when nobody on the call has spoken for this many milliseconds. This is separate from `pipeline.silence_config`, which only prompts the user."
           },
           "end_call": {
@@ -4978,8 +5194,8 @@
           "max_call_duration_ms": {
             "type": "integer",
             "minimum": 1000,
-            "maximum": 3600000,
-            "description": "The maximum length of the call in milliseconds, measured from when it is answered, up to 1 hour (`3600000` ms)."
+            "maximum": 259200000,
+            "description": "The maximum length of the call in milliseconds, measured from when it is answered, up to 72 hours (`259200000` ms). Enforced at whole-second resolution (truncated toward zero; for example, `1500` ms is enforced as `1000` ms)."
           },
           "transfer_enabled": {
             "type": "boolean",
@@ -5131,16 +5347,16 @@
           "idle_timeout_ms": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 3600000,
+            "maximum": 259200000,
             "default": 30000,
             "description": "How long in milliseconds the session continues with no participant present: after the subscribed user leaves the RTC channel, or after the other side of a phone call hangs up. It isn't silence detection. Set to `0` to turn off the idle timer. Can't be greater than `max_duration_ms`."
           },
           "max_duration_ms": {
             "type": "integer",
             "minimum": 1000,
-            "maximum": 3600000,
+            "maximum": 259200000,
             "default": 300000,
-            "description": "The maximum length of the session in milliseconds, measured from `start_ts`. Defaults to 5 minutes. The maximum is 1 hour."
+            "description": "The maximum length of the session in milliseconds, measured from `start_ts`. Defaults to 5 minutes. The maximum is 72 hours (`259200000` ms). Server-generated RTC tokens expire after 24 hours; for longer RTC sessions, renew `transport.token` with Update a session before expiry."
           },
           "graceful_stop": {
             "type": "object",
@@ -5169,16 +5385,16 @@
           "idle_timeout_ms": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 3600000,
+            "maximum": 259200000,
             "default": 30000,
             "description": "How long in milliseconds the session continues with no participant present: after the subscribed user leaves the RTC channel, or after the other side of a phone call hangs up. It isn't silence detection. Set to `0` to turn off the idle timer. Can't be greater than `max_duration_ms`."
           },
           "max_duration_ms": {
             "type": "integer",
             "minimum": 1000,
-            "maximum": 3600000,
+            "maximum": 259200000,
             "default": 300000,
-            "description": "The maximum length of each session in milliseconds, measured from `start_ts`. Defaults to 5 minutes. The maximum is 1 hour."
+            "description": "The maximum length of each session in milliseconds, measured from `start_ts`. Defaults to 5 minutes. The maximum is 72 hours (`259200000` ms)."
           },
           "graceful_stop": {
             "type": "object",
@@ -5231,7 +5447,7 @@
         "additionalProperties": {
           "type": "string"
         },
-        "description": "Key-value labels for this session, such as a team or customer ID. They're included in the `payload` of [notification events](/en/ai/reference/event-types). Label names that start with `v3_studio_`, and the name `_direction`, are reserved: values you pass for them are discarded, and Agora sets its own. Other names are kept as you pass them."
+        "description": "Key-value labels for this session, such as a team or customer ID. They're echoed in session creation responses (`POST /sessions` and `POST /sessions/ephemeral`) and included in the `payload` of [notification events](/en/ai/reference/event-types), and omitted on `GET`, `PATCH`, and `:stop`. Label names that start with `v3_studio_`, and the name `_direction`, are reserved: values you pass for them are discarded, and Agora sets its own. Other names are kept as you pass them."
       },
       "SessionStart": {
         "type": "object",
@@ -5342,7 +5558,7 @@
                             "description": "Messages that replace the running model's messages."
                           },
                           "params": {
-                            "$ref": "#/components/schemas/MllmParams",
+                            "$ref": "#/components/schemas/SessionMllmParams",
                             "description": "Parameters that replace the running model's `params` as a whole."
                           }
                         }
@@ -5386,7 +5602,7 @@
               "integer",
               "null"
             ],
-            "description": "The time the agent joined the channel or the call was answered, as a Unix timestamp in seconds. `null` until active."
+            "description": "The time the agent joined the channel or the call was answered, as a Unix timestamp in seconds. `null` until active (and `null` in `PATCH`, `:stop`, and telephony creation responses; retrieve the session to read the live start time)."
           },
           "stop_ts": {
             "type": [
@@ -5662,7 +5878,7 @@
           "password": {
             "type": "string",
             "writeOnly": true,
-            "description": "The SIP password. Referring to a secret set, such as `$secrets.support_prod.sip_password`, isn't supported in the Preview."
+            "description": "The SIP password. Referring to a secret set, such as `$secrets.support_prod.sip_password`, isn't supported yet."
           }
         }
       },
@@ -5751,7 +5967,7 @@
             "type": "integer",
             "minimum": 5000,
             "description": "Hang up when nobody on the call has spoken for this many milliseconds.",
-            "maximum": 3600000
+            "maximum": 259200000
           },
           "end_call": {
             "$ref": "#/components/schemas/EndCallPolicy"
@@ -5759,13 +5975,13 @@
           "max_call_duration_ms": {
             "type": "integer",
             "minimum": 1000,
-            "maximum": 3600000,
-            "description": "The maximum length of the call in milliseconds, measured from when it is answered, up to 1 hour (`3600000` ms)."
+            "maximum": 259200000,
+            "description": "The maximum length of the call in milliseconds, measured from when it is answered, up to 72 hours (`259200000` ms). Enforced at whole-second resolution (truncated toward zero; for example, `1500` ms is enforced as `1000` ms)."
           },
           "transfer_enabled": {
             "type": "boolean",
             "default": false,
-            "description": "Whether the agent can transfer inbound calls. It needs an inbound `agent` and at least one rule in `transfer`. Only the first rule is used."
+            "description": "Whether the agent can transfer inbound calls. It needs an inbound `agent_id` and at least one rule in `transfer`. Only the first rule is used."
           },
           "transfer": {
             "type": "array",
@@ -5779,6 +5995,9 @@
       },
       "Inbound": {
         "type": "object",
+        "required": [
+          "agent_id"
+        ],
         "description": "What happens when someone calls this number. If you omit it, inbound calls are rejected. `call_policy` is required when `agent_id` isn't `null`.",
         "properties": {
           "call_policy": {
@@ -5792,10 +6011,7 @@
             "format": "uuid",
             "description": "The UUID of the agent that answers inbound calls. Set to `null` to reject inbound calls."
           }
-        },
-        "required": [
-          "agent_id"
-        ]
+        }
       },
       "NumberDescription": {
         "type": "string",
@@ -5842,7 +6058,14 @@
             "$ref": "#/components/schemas/SipTrunk"
           },
           "inbound": {
-            "$ref": "#/components/schemas/Inbound"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Inbound"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -6164,7 +6387,7 @@
           },
           "lifecycle": {
             "$ref": "#/components/schemas/CampaignLifecycle",
-            "description": "The lifecycle settings for each session the campaign starts. Each session can last up to 1 hour, and lasts up to 5 minutes by default."
+            "description": "The lifecycle settings for each session the campaign starts. Each session can last up to 72 hours (`259200000` ms), and lasts up to 5 minutes by default."
           },
           "pacing": {
             "$ref": "#/components/schemas/CampaignPacing"
@@ -6366,568 +6589,6 @@
           }
         ]
       },
-      "WebhookRtcTransport": {
-        "type": "object",
-        "title": "RTC",
-        "required": [
-          "type",
-          "channel"
-        ],
-        "description": "The RTC channel the session runs in. It never contains RTC tokens or encryption settings.",
-        "properties": {
-          "type": {
-            "type": "string",
-            "const": "rtc",
-            "description": "`rtc`: The session runs in an RTC channel."
-          },
-          "channel": {
-            "type": "string",
-            "description": "The name of the RTC channel."
-          }
-        }
-      },
-      "WebhookTelephonyTransport": {
-        "type": "object",
-        "title": "Telephony",
-        "required": [
-          "type",
-          "direction"
-        ],
-        "description": "The phone call the session runs in. A session can fail before the phone numbers are resolved. In that case, `from_number` and `to_number` are left out.",
-        "properties": {
-          "type": {
-            "type": "string",
-            "const": "telephony",
-            "description": "`telephony`: The session runs in a phone call."
-          },
-          "direction": {
-            "type": "string",
-            "enum": [
-              "inbound",
-              "outbound"
-            ],
-            "description": "The call direction:\n\n- `inbound`: The agent answered a call.\n- `outbound`: The agent placed a call."
-          },
-          "from_number": {
-            "type": "string",
-            "description": "The caller's number, when it's known."
-          },
-          "to_number": {
-            "type": "string",
-            "description": "The called number, when it's known."
-          }
-        }
-      },
-      "WebhookTransport": {
-        "description": "The session's transport. For `rtc`, `type` and `channel`. For `telephony`, `type`, `direction`, and the `from_number` and `to_number` when they're known.",
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/WebhookRtcTransport"
-          },
-          {
-            "$ref": "#/components/schemas/WebhookTelephonyTransport"
-          }
-        ],
-        "discriminator": {
-          "propertyName": "type",
-          "mapping": {
-            "rtc": "#/components/schemas/WebhookRtcTransport",
-            "telephony": "#/components/schemas/WebhookTelephonyTransport"
-          }
-        }
-      },
-      "WebhookSessionStatePayload": {
-        "type": "object",
-        "required": [
-          "agent_session_id",
-          "status",
-          "occurred_at_ms",
-          "created_at",
-          "transport"
-        ],
-        "description": "The details of a `1001` Session state changed event. `status` is the status at the transition. A later [Retrieve a session](/en/api-reference/api-ref/conversational-ai/platform/retrieve-session) request can return a newer status.",
-        "properties": {
-          "agent_session_id": {
-            "type": "string",
-            "description": "The session ID. It's the same as the envelope `sid`."
-          },
-          "agent_name": {
-            "type": "string",
-            "description": "The agent name, when it's known."
-          },
-          "labels": {
-            "$ref": "#/components/schemas/SessionLabels",
-            "description": "The labels you passed when you started the session."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "idle",
-              "starting",
-              "running",
-              "stopping",
-              "stopped",
-              "failed"
-            ],
-            "description": "The session status at this transition:\n\n- `idle`: The session is idle.\n- `starting`: The session is starting.\n- `running`: The session is running. For RTC sessions, the agent joined the channel.\n- `stopping`: The session is stopping.\n- `stopped`: The session has ended. For RTC sessions, the agent left the channel.\n- `failed`: The session failed, including before the agent joins an RTC channel or before a call is answered."
-          },
-          "occurred_at_ms": {
-            "type": "integer",
-            "description": "When the transition happened, as a Unix timestamp in milliseconds."
-          },
-          "created_at": {
-            "type": "integer",
-            "description": "When the session was created, as a Unix timestamp in seconds."
-          },
-          "ended_at": {
-            "type": "integer",
-            "description": "When the session ended, as a Unix timestamp in seconds, if it's known."
-          },
-          "transport": {
-            "$ref": "#/components/schemas/WebhookTransport"
-          },
-          "message": {
-            "type": "string",
-            "description": "Details about the status, as free-form text, for example `OK`. Don't rely on a fixed set of values."
-          }
-        }
-      },
-      "WebhookTranscriptMetadata": {
-        "type": "object",
-        "description": "Where a transcript segment came from, and whether it was interrupted.",
-        "properties": {
-          "source": {
-            "type": "string",
-            "enum": [
-              "greeting",
-              "asr",
-              "llm",
-              "command"
-            ],
-            "description": "The source of the segment:\n\n- `greeting`: The agent's greeting.\n- `asr`: Speech recognized from the user.\n- `llm`: A reply generated by the LLM.\n- `command`: Speech played by a command."
-          },
-          "interrupted": {
-            "type": "boolean",
-            "description": "Whether the segment was interrupted. Present on an interrupted segment."
-          },
-          "interrupted_ms": {
-            "type": "integer",
-            "description": "When the segment was interrupted, as a Unix timestamp in milliseconds. Present on an interrupted segment."
-          },
-          "original": {
-            "type": "string",
-            "description": "The full text the agent planned to say. Present on an interrupted segment."
-          }
-        }
-      },
-      "WebhookTranscriptSegment": {
-        "type": "object",
-        "required": [
-          "role",
-          "content",
-          "turn_id"
-        ],
-        "description": "One spoken segment of the conversation.",
-        "properties": {
-          "role": {
-            "type": "string",
-            "enum": [
-              "user",
-              "assistant"
-            ],
-            "description": "The speaker:\n\n- `user`: The user.\n- `assistant`: The agent."
-          },
-          "content": {
-            "type": "string",
-            "description": "The words spoken or played. An interrupted agent segment contains only the part that was played."
-          },
-          "turn_id": {
-            "type": "integer",
-            "description": "The ID of the turn the segment belongs to."
-          },
-          "speech_started_ms": {
-            "type": "integer",
-            "description": "When the speech or playback started, as a Unix timestamp in milliseconds."
-          },
-          "speech_ended_ms": {
-            "type": "integer",
-            "description": "When the speech or playback ended, as a Unix timestamp in milliseconds."
-          },
-          "metadata": {
-            "$ref": "#/components/schemas/WebhookTranscriptMetadata"
-          }
-        }
-      },
-      "WebhookTranscriptPayload": {
-        "type": "object",
-        "required": [
-          "agent_session_id",
-          "occurred_at_ms",
-          "created_at",
-          "ended_at",
-          "status",
-          "transcript"
-        ],
-        "description": "The details of a `1002` Session transcripts event. The transcript records what the user and the agent said. It isn't the LLM's context window.",
-        "properties": {
-          "agent_session_id": {
-            "type": "string",
-            "description": "The session ID. It's the same as the envelope `sid`."
-          },
-          "occurred_at_ms": {
-            "type": "integer",
-            "description": "When the event happened, as a Unix timestamp in milliseconds. It isn't the delivery time in `notifyMs`."
-          },
-          "agent_name": {
-            "type": "string",
-            "description": "The agent name, when it's known."
-          },
-          "labels": {
-            "$ref": "#/components/schemas/SessionLabels",
-            "description": "The labels you passed when you started the session."
-          },
-          "created_at": {
-            "type": "integer",
-            "description": "When the session was created, as a Unix timestamp in seconds."
-          },
-          "ended_at": {
-            "type": "integer",
-            "description": "When the session ended, as a Unix timestamp in seconds."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "completed",
-              "failed"
-            ],
-            "description": "The result of transcript processing, not the session status:\n\n- `completed`: Transcript processing finished.\n- `failed`: Transcript processing failed."
-          },
-          "transcript": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WebhookTranscriptSegment"
-            },
-            "description": "The spoken segments. Empty when processing failed or no speech was captured."
-          }
-        }
-      },
-      "WebhookErrorItem": {
-        "type": "object",
-        "required": [
-          "module",
-          "code",
-          "message"
-        ],
-        "description": "One error reported by a component of the agent.",
-        "properties": {
-          "module": {
-            "type": "string",
-            "description": "The component that reported the error, for example `llm`."
-          },
-          "turn_id": {
-            "type": "integer",
-            "description": "The ID of the turn the error belongs to, if any."
-          },
-          "code": {
-            "type": "integer",
-            "description": "The component's error code."
-          },
-          "message": {
-            "type": "string",
-            "description": "A description of the error."
-          }
-        }
-      },
-      "WebhookSessionErrorsPayload": {
-        "type": "object",
-        "required": [
-          "agent_session_id",
-          "occurred_at_ms",
-          "created_at",
-          "errors"
-        ],
-        "description": "The details of a `1003` Session errors event. The error doesn't necessarily end the session. To find out whether the session ended, use `1001` Session state changed.",
-        "properties": {
-          "agent_session_id": {
-            "type": "string",
-            "description": "The session ID. It's the same as the envelope `sid`."
-          },
-          "occurred_at_ms": {
-            "type": "integer",
-            "description": "When the event happened, as a Unix timestamp in milliseconds. It isn't the delivery time in `notifyMs`."
-          },
-          "agent_name": {
-            "type": "string",
-            "description": "The agent name, when it's known."
-          },
-          "created_at": {
-            "type": "integer",
-            "description": "When the session was created, as a Unix timestamp in seconds."
-          },
-          "turn_id": {
-            "type": "integer",
-            "description": "The ID of the turn the error belongs to, if any."
-          },
-          "errors": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WebhookErrorItem"
-            },
-            "description": "The errors reported in this notification."
-          }
-        }
-      },
-      "WebhookTurnMetrics": {
-        "type": "object",
-        "description": "Performance metrics for a turn, if collected.",
-        "properties": {
-          "e2e_latency_ms": {
-            "type": "number",
-            "description": "The end-to-end latency of the turn, in milliseconds."
-          },
-          "segmented_latency_ms": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "number"
-            },
-            "description": "The latency of each component in milliseconds, such as `asr_ttlw_ms`, `llm_ttfb_ms`, and `tts_ttfb_ms`. Components that weren't measured are left out."
-          }
-        }
-      },
-      "WebhookTurn": {
-        "type": "object",
-        "required": [
-          "agent_session_id",
-          "turn_id",
-          "start",
-          "end"
-        ],
-        "description": "One conversation turn, with its start, its end, and its latency metrics.",
-        "properties": {
-          "agent_session_id": {
-            "type": "string",
-            "description": "The session ID."
-          },
-          "turn_id": {
-            "type": "integer",
-            "description": "The turn ID."
-          },
-          "start": {
-            "type": "object",
-            "required": [
-              "started_at_ms",
-              "type"
-            ],
-            "description": "The start of the turn and what triggered it.",
-            "properties": {
-              "started_at_ms": {
-                "type": "integer",
-                "description": "When the turn started, as a Unix timestamp in milliseconds."
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "voice_input",
-                  "greeting",
-                  "silence_timeout",
-                  "api_speak",
-                  "api_think"
-                ],
-                "description": "What started the turn."
-              },
-              "metadata": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Details about what started the turn."
-              }
-            }
-          },
-          "end": {
-            "type": "object",
-            "required": [
-              "ended_at_ms",
-              "type"
-            ],
-            "description": "The end of the turn and its outcome.",
-            "properties": {
-              "ended_at_ms": {
-                "type": "integer",
-                "description": "When the turn ended, as a Unix timestamp in milliseconds."
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "ok",
-                  "error",
-                  "ignored",
-                  "interrupted"
-                ],
-                "description": "How the turn ended."
-              },
-              "metadata": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Details about how the turn ended."
-              }
-            }
-          },
-          "metrics": {
-            "$ref": "#/components/schemas/WebhookTurnMetrics"
-          }
-        }
-      },
-      "WebhookTurnsFinishedPayload": {
-        "type": "object",
-        "required": [
-          "agent_session_id",
-          "occurred_at_ms",
-          "created_at",
-          "ended_at",
-          "total_turn_count",
-          "is_truncated",
-          "turns"
-        ],
-        "description": "The details of a `1004` Turns finished event. Session timestamps are in Unix seconds. Turn boundaries are in Unix milliseconds.",
-        "properties": {
-          "agent_session_id": {
-            "type": "string",
-            "description": "The session ID. It's the same as the envelope `sid`."
-          },
-          "occurred_at_ms": {
-            "type": "integer",
-            "description": "When the event happened, as a Unix timestamp in milliseconds. It isn't the delivery time in `notifyMs`."
-          },
-          "agent_name": {
-            "type": "string",
-            "description": "The agent name, when it's known."
-          },
-          "created_at": {
-            "type": "integer",
-            "description": "When the session was created, as a Unix timestamp in seconds."
-          },
-          "ended_at": {
-            "type": "integer",
-            "description": "When the session ended, as a Unix timestamp in seconds."
-          },
-          "total_turn_count": {
-            "type": "integer",
-            "description": "The total number of turns in the session."
-          },
-          "is_truncated": {
-            "type": "boolean",
-            "description": "Whether `turns` leaves out earlier turns."
-          },
-          "turns": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WebhookTurn"
-            },
-            "description": "The turns in this payload."
-          }
-        }
-      },
-      "WebhookRtcTokenExpiringPayload": {
-        "type": "object",
-        "required": [
-          "agent_session_id",
-          "occurred_at_ms",
-          "transport",
-          "created_at",
-          "message"
-        ],
-        "description": "The details of a `1101` RTC token expiring event. This is a warning only: the agent stays in the channel, and the session continues.",
-        "properties": {
-          "agent_session_id": {
-            "type": "string",
-            "description": "The session ID. It's the same as the envelope `sid`."
-          },
-          "occurred_at_ms": {
-            "type": "integer",
-            "description": "When the event happened, as a Unix timestamp in milliseconds. It isn't the delivery time in `notifyMs`."
-          },
-          "agent_name": {
-            "type": "string",
-            "description": "The agent name, when it's known."
-          },
-          "transport": {
-            "$ref": "#/components/schemas/WebhookRtcTransport"
-          },
-          "created_at": {
-            "type": "integer",
-            "description": "When the session was created, as a Unix timestamp in seconds."
-          },
-          "message": {
-            "type": "string",
-            "description": "The warning text: `RTC token will expire soon.`"
-          }
-        }
-      },
-      "WebhookTelephonyStatePayload": {
-        "type": "object",
-        "required": [
-          "agent_session_id",
-          "direction",
-          "from_number",
-          "to_number",
-          "occurred_at_ms",
-          "state"
-        ],
-        "description": "The details of a `1201` Telephony state event. Each notification contains the basic call details, so you can handle each one on its own, even when notifications arrive out of order.",
-        "properties": {
-          "agent_session_id": {
-            "type": "string",
-            "description": "The session ID. It's the same as the envelope `sid`."
-          },
-          "custom_id": {
-            "type": "string",
-            "description": "Your own call ID from the SIP `X-switch-id` header, if any. It isn't the session ID or an idempotency key."
-          },
-          "direction": {
-            "type": "string",
-            "enum": [
-              "inbound",
-              "outbound"
-            ],
-            "description": "The call direction:\n\n- `inbound`: An inbound call.\n- `outbound`: An outbound call."
-          },
-          "from_number": {
-            "type": "string",
-            "description": "The caller's number."
-          },
-          "to_number": {
-            "type": "string",
-            "description": "The called number."
-          },
-          "occurred_at_ms": {
-            "type": "integer",
-            "description": "When the event happened, as a Unix timestamp in milliseconds. It doesn't guarantee ordering."
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "starting",
-              "calling",
-              "ringing",
-              "answered",
-              "transferred",
-              "ended"
-            ],
-            "description": "The call state. A call can skip `calling` and `ringing`. Don't assume that a call was answered because it ended."
-          },
-          "hangup_reason": {
-            "type": "string",
-            "description": "Why the call ended, as a normalized reason, for example `USER_HANGUP`. Present when `state` is `ended`. It isn't a closed list. When the raw code isn't recognized, it's `UNKNOWN_REASON`."
-          },
-          "hangup_reason_code": {
-            "type": "string",
-            "description": "The raw SIP or gateway reason code, for example `NORMAL_CLEARING`. Present when `state` is `ended`. New values can appear."
-          },
-          "duration_seconds": {
-            "type": "number",
-            "description": "How long the call was connected, in seconds. `0` if it never connected."
-          }
-        }
-      },
       "SpeakIfBusy": {
         "type": "string",
         "enum": [
@@ -7087,12 +6748,103 @@
           },
           "channel": {
             "type": "string",
-            "description": "RTC channel of the session."
+            "description": "RTC channel of the session (empty string if omitted by the runtime on `:speak` or `:interrupt`)."
           },
           "start_ts": {
             "type": "integer",
             "minimum": 0,
-            "description": "Session creation time in Unix seconds."
+            "description": "Session creation time in Unix seconds (`0` if unavailable)."
+          }
+        }
+      },
+      "HistoryMessage": {
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "description": "A user or assistant message from the session conversation. Timing fields are included only when measured by the runtime.",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "description": "The speaker: `user` or `assistant`."
+          },
+          "content": {
+            "type": "string",
+            "description": "User text or assistant speech recorded by the runtime. For interrupted playback, includes only the played portion when known. A text entry by itself cannot confirm the caller heard it."
+          },
+          "turn_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The ID of the turn this utterance belongs to."
+          },
+          "speech_started_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "When speech or playback started, in Unix milliseconds."
+          },
+          "speech_ended_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "When speech or playback ended, in Unix milliseconds."
+          },
+          "audio_processing_delay_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Audio processing delay for measured user voice input, in milliseconds. Omitted when unavailable (`0` is a valid measurement) and never present on `assistant` messages."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "role": {
+                  "const": "assistant"
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "audio_processing_delay_ms"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "SessionHistory": {
+        "type": "object",
+        "description": "The conversation history window for a session. Replace the previous view on each read. The engine can merge entries and omit older turns. Currently served live from the runtime while the session is running; future releases may also return retained history and additional fields for completed sessions. Use `GET /sessions/{agent_session_id}` to check session liveness.",
+        "required": [
+          "agent_session_id",
+          "status",
+          "items"
+        ],
+        "properties": {
+          "agent_session_id": {
+            "type": "string",
+            "description": "The session ID from the request path."
+          },
+          "status": {
+            "$ref": "#/components/schemas/SessionStatus",
+            "description": "Current session status. Live runtime reads return `running`; future releases may also return retained history for terminal states (`stopped`, `failed`)."
+          },
+          "start_ts": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Session creation time in Unix seconds when available."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryMessage"
+            },
+            "description": "Conversation order, oldest available message first. Excludes tools, system instructions and private context. Always an array (empty before the first committed message)."
           }
         }
       },
@@ -7154,16 +6906,16 @@
           "start_of_speech_sensitivity": {
             "type": "string",
             "enum": [
-              "START_SENSITIVITY_HIGH",
-              "START_SENSITIVITY_LOW"
+              "high",
+              "low"
             ],
             "description": "Gemini and Vertex AI only."
           },
           "end_of_speech_sensitivity": {
             "type": "string",
             "enum": [
-              "END_SENSITIVITY_HIGH",
-              "END_SENSITIVITY_LOW"
+              "high",
+              "low"
             ],
             "description": "Gemini and Vertex AI only."
           }
@@ -7207,14 +6959,20 @@
           },
           "threshold": {
             "type": "number",
-            "minimum": 0,
-            "maximum": 1,
-            "description": "The speech detection threshold."
+            "exclusiveMinimum": 0,
+            "exclusiveMaximum": 1,
+            "description": "The speech detection threshold, strictly between 0 and 1."
           },
           "interrupt_duration_ms": {
             "type": "integer",
             "minimum": 0,
             "description": "Speech shorter than this, in milliseconds, is ignored."
+          },
+          "speaking_interrupt_duration_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 160,
+            "description": "Speech shorter than this, in milliseconds, while the agent is speaking is ignored."
           },
           "prefix_padding_ms": {
             "type": "integer",
@@ -7225,6 +6983,106 @@
             "type": "integer",
             "minimum": 0,
             "description": "The silence in milliseconds that ends the turn."
+          }
+        }
+      },
+      "SessionMllmParams": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Live-updatable provider settings for a running realtime model. Launch-only fields such as `project_id`, `location`, `translate_to`, `echo_target_language`, and `http_options` can't be changed after a session starts.",
+        "properties": {
+          "voice": {
+            "type": "string",
+            "description": "The provider voice, for example `coral` (OpenAI), `Charon` (Gemini), or `eve` (xAI)."
+          },
+          "language": {
+            "type": "string",
+            "description": "The provider language or locale, such as `en` for xAI or `en-US` for Gemini."
+          },
+          "input_audio_transcription": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "OpenAI Realtime and Azure only. Captions for user speech. Their language doesn't set the reply language.",
+            "properties": {
+              "model": {
+                "type": "string",
+                "description": "The transcription model, such as `gpt-4o-mini-transcribe`."
+              },
+              "language": {
+                "type": "string",
+                "description": "The language of the user's speech, such as `en`."
+              },
+              "prompt": {
+                "type": "string",
+                "description": "A vocabulary hint."
+              }
+            }
+          },
+          "transcribe_user": {
+            "type": "boolean",
+            "description": "Gemini and Vertex AI. Request captions for user speech."
+          },
+          "transcribe_agent": {
+            "type": "boolean",
+            "description": "Gemini and Vertex AI. Request captions for agent speech."
+          },
+          "transcription_mode": {
+            "type": "string",
+            "description": "Gemini. User transcript formatting, such as `SMART` or `VERBATIM`."
+          },
+          "thinking_level": {
+            "type": "string",
+            "description": "Gemini. The reasoning level the model accepts."
+          },
+          "media_resolution": {
+            "type": "string",
+            "description": "Gemini. Input media resolution for models with visual input."
+          },
+          "affective_dialog": {
+            "type": "boolean",
+            "description": "Gemini. Adapt replies to the speaker's tone."
+          },
+          "proactive_audio": {
+            "type": "boolean",
+            "description": "Gemini. Let the model decide when to respond."
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "description": "The sampling temperature, within the model's supported range."
+          },
+          "speed": {
+            "type": "number",
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "description": "OpenAI Realtime and Azure. The speech speed multiplier."
+          },
+          "max_tokens": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647,
+            "description": "Gemini and xAI. The output token limit."
+          },
+          "max_output_tokens": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 2147483647
+              },
+              {
+                "type": "string",
+                "const": "inf"
+              }
+            ],
+            "description": "OpenAI Realtime and Azure. The output token limit, or `inf`."
+          },
+          "sample_rate": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647,
+            "description": "The audio sample rate in Hz, for example 24000 for xAI."
           }
         }
       },
@@ -7333,6 +7191,20 @@
           "echo_target_language": {
             "type": "boolean",
             "description": "Gemini Live Translate only. Repeat speech that is already in the target language."
+          },
+          "http_options": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "api_version"
+            ],
+            "description": "Conversational Gemini Developer API only. The server sets `v1beta` automatically.",
+            "properties": {
+              "api_version": {
+                "type": "string",
+                "const": "v1beta"
+              }
+            }
           }
         }
       },
@@ -7346,15 +7218,8 @@
         "properties": {
           "vendor": {
             "type": "string",
-            "enum": [
-              "openai",
-              "azure",
-              "gemini",
-              "vertexai",
-              "openai_gpt_live",
-              "xai"
-            ],
-            "description": "The provider: `openai` (OpenAI Realtime), `azure` (Azure OpenAI), `gemini` (Gemini Live), `vertexai` (Gemini Live on Vertex AI), `openai_gpt_live` (OpenAI GPT-Live), or `xai` (xAI Grok)."
+            "minLength": 1,
+            "description": "The realtime provider identifier, for example `openai` (OpenAI Realtime), `azure` (Azure OpenAI), `gemini` (Gemini Live), `vertexai` (Gemini Live on Vertex AI), `openai_gpt_live` (OpenAI GPT-Live), or `xai` (xAI Grok). Platform validates provider availability and any early-access entitlement."
           },
           "model": {
             "type": "string",
@@ -7368,11 +7233,22 @@
             "type": "string",
             "description": "A custom `wss://` endpoint on port 443. OpenAI Realtime, GPT-Live, and xAI use the provider default when you omit it. Azure requires your resource endpoint. Leave it out for Gemini and Vertex AI."
           },
+          "headers": {
+            "type": "object",
+            "writeOnly": true,
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Non-sensitive WebSocket metadata for OpenAI, GPT-Live, Azure, and xAI BYOK. Do not include credentials or secret references. Write-only; never returned."
+          },
+          "max_history": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024,
+            "description": "Maximum number of conversation turns kept in context."
+          },
           "params": {
             "$ref": "#/components/schemas/MllmParams"
-          },
-          "turn_detection": {
-            "$ref": "#/components/schemas/RealtimeTurnDetection"
           },
           "input_modalities": {
             "type": "array",
@@ -7430,43 +7306,14 @@
           "mllm": {
             "$ref": "#/components/schemas/Mllm"
           },
-          "avatar": {
-            "$ref": "#/components/schemas/AvatarConfig"
-          }
-        }
-      },
-      "SavedPipeline": {
-        "type": "object",
-        "description": "The agent's saved pipeline. It can hold both a cascaded profile (`asr`, `llm`, `tts`, `turn_detection`) and a realtime profile (`mllm`). `mode` says which one runs. Credential values are never returned.",
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "cascaded",
-              "realtime"
-            ],
-            "description": "The profile that runs in new sessions."
-          },
-          "asr": {
-            "$ref": "#/components/schemas/AsrConfig"
-          },
-          "llm": {
-            "$ref": "#/components/schemas/LlmConfig"
-          },
-          "tts": {
-            "$ref": "#/components/schemas/TtsConfig"
-          },
           "turn_detection": {
-            "$ref": "#/components/schemas/TurnDetection"
+            "$ref": "#/components/schemas/RealtimeTurnDetection"
           },
           "silence_config": {
             "$ref": "#/components/schemas/SilenceConfig"
           },
           "avatar": {
             "$ref": "#/components/schemas/AvatarConfig"
-          },
-          "mllm": {
-            "$ref": "#/components/schemas/Mllm"
           }
         }
       },
@@ -7524,7 +7371,7 @@
           "llm",
           "tts"
         ],
-        "description": "The models that power the agent: separate ASR, LLM, and TTS stages. If you omit `pipeline`, or pass `null` or `{}`, the agent uses the managed default pipeline: ARES ASR, OpenAI `gpt-4.1-mini` LLM, and Cartesia `sonic-3.6` TTS. When you pass a pipeline, `llm` and `tts` are required. If you omit `asr`, `turn_detection`, `silence_config`, or `avatar`, the agent uses the defaults of the managed pipeline for them.",
+        "description": "The models that power the agent: separate ASR, LLM, and TTS stages. If you omit `pipeline`, the agent uses the managed default pipeline: ARES ASR, OpenAI `gpt-4.1-mini` LLM, and Cartesia `sonic-3.6` TTS. When you pass a pipeline, `llm` and `tts` are required. If you omit `asr`, `turn_detection`, `silence_config`, or `avatar`, the agent uses the defaults of the managed pipeline for them.",
         "properties": {
           "mode": {
             "type": "string",
@@ -7551,787 +7398,6 @@
           }
         },
         "title": "Cascaded"
-      }
-    }
-  },
-  "webhooks": {
-    "session.state_changed": {
-      "post": {
-        "tags": [
-          "Sessions"
-        ],
-        "summary": "Session state changed",
-        "description": "Sent when the session status changes. This event applies to both transports, and it includes failures before the agent joins an RTC channel or before a call is answered. For RTC sessions, `running` means the agent joined the channel, and `stopped` or `failed` means it left.\nFor phone calls, the session and the call are reported separately: this event reports the agent's session, which can be `running` while the call is still ringing. To follow the call itself, also handle `telephony.state`.",
-        "x-event-type": 1001,
-        "security": [
-
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/AgoraSignatureV2"
-          },
-          {
-            "$ref": "#/components/parameters/AgoraSignature"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "noticeId",
-                  "productId",
-                  "eventType",
-                  "notifyMs",
-                  "sid",
-                  "payload"
-                ],
-                "properties": {
-                  "noticeId": {
-                    "type": "string",
-                    "description": "The notification ID. It stays the same when NCS retries the same event. Use it to deduplicate notifications."
-                  },
-                  "productId": {
-                    "type": "integer",
-                    "const": 23,
-                    "description": "The product ID. For the Conversational AI Platform, `23`."
-                  },
-                  "eventType": {
-                    "type": "integer",
-                    "const": 1001,
-                    "description": "The event type: `1001`, Session state changed."
-                  },
-                  "notifyMs": {
-                    "type": "integer",
-                    "description": "The time NCS sent the notification, as a Unix timestamp in milliseconds. It can change when NCS retries."
-                  },
-                  "sid": {
-                    "type": "string",
-                    "description": "The session ID. It's the same as `payload.agent_session_id`."
-                  },
-                  "payload": {
-                    "$ref": "#/components/schemas/WebhookSessionStatePayload"
-                  }
-                }
-              },
-              "examples": {
-                "rtc_running": {
-                  "summary": "RTC session running",
-                  "value": {
-                    "noticeId": "notice-1001-rtc-running",
-                    "productId": 23,
-                    "eventType": 1001,
-                    "notifyMs": 1789913400100,
-                    "sid": "a42ac95tp25py49fc37hp94vm67ht52h",
-                    "payload": {
-                      "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
-                      "agent_name": "support-agent",
-                      "status": "running",
-                      "occurred_at_ms": 1789913400000,
-                      "created_at": 1789913400,
-                      "transport": {
-                        "type": "rtc",
-                        "channel": "support-4821"
-                      },
-                      "labels": {
-                        "customer_group": "vip"
-                      }
-                    }
-                  }
-                },
-                "rtc_stopped": {
-                  "summary": "RTC session stopped",
-                  "value": {
-                    "noticeId": "notice-1001-rtc-stopped",
-                    "productId": 23,
-                    "eventType": 1001,
-                    "notifyMs": 1789913470100,
-                    "sid": "a42ac95tp25py49fc37hp94vm67ht52h",
-                    "payload": {
-                      "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
-                      "agent_name": "support-agent",
-                      "status": "stopped",
-                      "occurred_at_ms": 1789913470000,
-                      "created_at": 1789913400,
-                      "ended_at": 1789913470,
-                      "transport": {
-                        "type": "rtc",
-                        "channel": "support-4821"
-                      },
-                      "message": "OK",
-                      "labels": {
-                        "customer_group": "vip"
-                      }
-                    }
-                  }
-                },
-                "phone_running": {
-                  "summary": "Phone session running",
-                  "value": {
-                    "noticeId": "notice-1001-phone-running",
-                    "productId": 23,
-                    "eventType": 1001,
-                    "notifyMs": 1789913401100,
-                    "sid": "c42ac95tp25py49fc37hp94vm67ht52h",
-                    "payload": {
-                      "agent_session_id": "c42ac95tp25py49fc37hp94vm67ht52h",
-                      "agent_name": "support-agent",
-                      "status": "running",
-                      "occurred_at_ms": 1789913401000,
-                      "created_at": 1789913400,
-                      "transport": {
-                        "type": "telephony",
-                        "direction": "outbound",
-                        "from_number": "+14155550100",
-                        "to_number": "+14155550101"
-                      },
-                      "labels": {
-                        "customer_group": "vip"
-                      }
-                    }
-                  }
-                },
-                "phone_failed": {
-                  "summary": "Phone session failed before the numbers were resolved",
-                  "value": {
-                    "noticeId": "notice-1001-example",
-                    "productId": 23,
-                    "eventType": 1001,
-                    "notifyMs": 1789913402100,
-                    "sid": "b42ac95tp25py49fc37hp94vm67ht52h",
-                    "payload": {
-                      "agent_session_id": "b42ac95tp25py49fc37hp94vm67ht52h",
-                      "status": "failed",
-                      "occurred_at_ms": 1789913402000,
-                      "created_at": 1789913400,
-                      "ended_at": 1789913402,
-                      "transport": {
-                        "type": "telephony",
-                        "direction": "outbound",
-                        "to_number": "+14155550101"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Acknowledge receipt with HTTP 200 and a JSON body within 10 seconds.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "Any JSON object."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "session.transcripts": {
-      "post": {
-        "tags": [
-          "Sessions"
-        ],
-        "summary": "Session transcripts",
-        "description": "Sent when transcript processing for the session finishes or fails. This event applies to both transports. `payload.status` is the result of transcript processing, not the session status. A phone call can end before this event arrives.",
-        "x-event-type": 1002,
-        "security": [
-
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/AgoraSignatureV2"
-          },
-          {
-            "$ref": "#/components/parameters/AgoraSignature"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "noticeId",
-                  "productId",
-                  "eventType",
-                  "notifyMs",
-                  "sid",
-                  "payload"
-                ],
-                "properties": {
-                  "noticeId": {
-                    "type": "string",
-                    "description": "The notification ID. It stays the same when NCS retries the same event. Use it to deduplicate notifications."
-                  },
-                  "productId": {
-                    "type": "integer",
-                    "const": 23,
-                    "description": "The product ID. For the Conversational AI Platform, `23`."
-                  },
-                  "eventType": {
-                    "type": "integer",
-                    "const": 1002,
-                    "description": "The event type: `1002`, Session transcripts."
-                  },
-                  "notifyMs": {
-                    "type": "integer",
-                    "description": "The time NCS sent the notification, as a Unix timestamp in milliseconds. It can change when NCS retries."
-                  },
-                  "sid": {
-                    "type": "string",
-                    "description": "The session ID. It's the same as `payload.agent_session_id`."
-                  },
-                  "payload": {
-                    "$ref": "#/components/schemas/WebhookTranscriptPayload"
-                  }
-                }
-              },
-              "examples": {
-                "completed": {
-                  "summary": "Transcript completed",
-                  "value": {
-                    "noticeId": "notice-1002-example",
-                    "productId": 23,
-                    "eventType": 1002,
-                    "notifyMs": 1789913471100,
-                    "sid": "a42ac95tp25py49fc37hp94vm67ht52h",
-                    "payload": {
-                      "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
-                      "occurred_at_ms": 1789913471000,
-                      "agent_name": "support-agent",
-                      "created_at": 1789913400,
-                      "ended_at": 1789913470,
-                      "status": "completed",
-                      "labels": {
-                        "customer_group": "vip"
-                      },
-                      "transcript": [
-                        {
-                          "role": "assistant",
-                          "content": "How can I help you today?",
-                          "turn_id": 1,
-                          "speech_started_ms": 1789913410000,
-                          "speech_ended_ms": 1789913411000,
-                          "metadata": {
-                            "source": "greeting"
-                          }
-                        },
-                        {
-                          "role": "user",
-                          "content": "Can you tell me a joke?",
-                          "turn_id": 2,
-                          "speech_started_ms": 1789913411200,
-                          "speech_ended_ms": 1789913411800,
-                          "metadata": {
-                            "source": "asr"
-                          }
-                        },
-                        {
-                          "role": "assistant",
-                          "content": "Why did the scarecrow ",
-                          "turn_id": 2,
-                          "speech_started_ms": 1789913412000,
-                          "speech_ended_ms": 1789913412700,
-                          "metadata": {
-                            "source": "llm",
-                            "interrupted": true,
-                            "interrupted_ms": 1789913412700,
-                            "original": "Why did the scarecrow win an award? Because he was outstanding in his field!"
-                          }
-                        },
-                        {
-                          "role": "user",
-                          "content": "Tell me a story instead.",
-                          "turn_id": 3,
-                          "speech_started_ms": 1789913412800,
-                          "speech_ended_ms": 1789913413400,
-                          "metadata": {
-                            "source": "asr"
-                          }
-                        },
-                        {
-                          "role": "assistant",
-                          "content": "Once upon a time in a land far away, there lived a brave knight.",
-                          "turn_id": 3,
-                          "speech_started_ms": 1789913413600,
-                          "speech_ended_ms": 1789913417000,
-                          "metadata": {
-                            "source": "llm"
-                          }
-                        },
-                        {
-                          "role": "assistant",
-                          "content": "Are you still there?",
-                          "turn_id": 4,
-                          "speech_started_ms": 1789913420000,
-                          "speech_ended_ms": 1789913421000,
-                          "metadata": {
-                            "source": "command"
-                          }
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Acknowledge receipt with HTTP 200 and a JSON body within 10 seconds.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "Any JSON object."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "session.errors": {
-      "post": {
-        "tags": [
-          "Sessions"
-        ],
-        "summary": "Session errors",
-        "description": "Sent when a component of the agent reports an error. The error doesn't necessarily end the session. To find out whether the session ended, handle `session.state_changed`.",
-        "x-event-type": 1003,
-        "security": [
-
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/AgoraSignatureV2"
-          },
-          {
-            "$ref": "#/components/parameters/AgoraSignature"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "noticeId",
-                  "productId",
-                  "eventType",
-                  "notifyMs",
-                  "sid",
-                  "payload"
-                ],
-                "properties": {
-                  "noticeId": {
-                    "type": "string",
-                    "description": "The notification ID. It stays the same when NCS retries the same event. Use it to deduplicate notifications."
-                  },
-                  "productId": {
-                    "type": "integer",
-                    "const": 23,
-                    "description": "The product ID. For the Conversational AI Platform, `23`."
-                  },
-                  "eventType": {
-                    "type": "integer",
-                    "const": 1003,
-                    "description": "The event type: `1003`, Session errors."
-                  },
-                  "notifyMs": {
-                    "type": "integer",
-                    "description": "The time NCS sent the notification, as a Unix timestamp in milliseconds. It can change when NCS retries."
-                  },
-                  "sid": {
-                    "type": "string",
-                    "description": "The session ID. It's the same as `payload.agent_session_id`."
-                  },
-                  "payload": {
-                    "$ref": "#/components/schemas/WebhookSessionErrorsPayload"
-                  }
-                }
-              },
-              "examples": {
-                "llm_error": {
-                  "summary": "LLM error",
-                  "value": {
-                    "noticeId": "notice-1003-example",
-                    "productId": 23,
-                    "eventType": 1003,
-                    "notifyMs": 1789913430100,
-                    "sid": "a42ac95tp25py49fc37hp94vm67ht52h",
-                    "payload": {
-                      "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
-                      "occurred_at_ms": 1789913430000,
-                      "agent_name": "support-agent",
-                      "created_at": 1789913400,
-                      "turn_id": 2,
-                      "errors": [
-                        {
-                          "module": "llm",
-                          "turn_id": 2,
-                          "code": 503,
-                          "message": "Insufficient balance."
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Acknowledge receipt with HTTP 200 and a JSON body within 10 seconds.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "Any JSON object."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "session.turns_finished": {
-      "post": {
-        "tags": [
-          "Sessions"
-        ],
-        "summary": "Turns finished",
-        "description": "Sent when the session ends and its conversation turn data is available. Each turn includes its start, its end, and its latency metrics, if they were collected. The payload can leave out earlier turns. `payload.is_truncated` tells you whether it did.",
-        "x-event-type": 1004,
-        "security": [
-
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/AgoraSignatureV2"
-          },
-          {
-            "$ref": "#/components/parameters/AgoraSignature"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "noticeId",
-                  "productId",
-                  "eventType",
-                  "notifyMs",
-                  "sid",
-                  "payload"
-                ],
-                "properties": {
-                  "noticeId": {
-                    "type": "string",
-                    "description": "The notification ID. It stays the same when NCS retries the same event. Use it to deduplicate notifications."
-                  },
-                  "productId": {
-                    "type": "integer",
-                    "const": 23,
-                    "description": "The product ID. For the Conversational AI Platform, `23`."
-                  },
-                  "eventType": {
-                    "type": "integer",
-                    "const": 1004,
-                    "description": "The event type: `1004`, Turns finished."
-                  },
-                  "notifyMs": {
-                    "type": "integer",
-                    "description": "The time NCS sent the notification, as a Unix timestamp in milliseconds. It can change when NCS retries."
-                  },
-                  "sid": {
-                    "type": "string",
-                    "description": "The session ID. It's the same as `payload.agent_session_id`."
-                  },
-                  "payload": {
-                    "$ref": "#/components/schemas/WebhookTurnsFinishedPayload"
-                  }
-                }
-              },
-              "examples": {
-                "truncated": {
-                  "summary": "Turns finished, earlier turns left out",
-                  "value": {
-                    "noticeId": "notice-1004-example",
-                    "productId": 23,
-                    "eventType": 1004,
-                    "notifyMs": 1789913473100,
-                    "sid": "a42ac95tp25py49fc37hp94vm67ht52h",
-                    "payload": {
-                      "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
-                      "occurred_at_ms": 1789913473000,
-                      "agent_name": "support-agent",
-                      "created_at": 1789913400,
-                      "ended_at": 1789913470,
-                      "total_turn_count": 4,
-                      "is_truncated": true,
-                      "turns": [
-                        {
-                          "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
-                          "turn_id": 4,
-                          "start": {
-                            "started_at_ms": 1789913420000,
-                            "type": "silence_timeout"
-                          },
-                          "end": {
-                            "ended_at_ms": 1789913421000,
-                            "type": "ok"
-                          },
-                          "metrics": {
-                            "e2e_latency_ms": 1500,
-                            "segmented_latency_ms": {
-                              "asr_ttlw_ms": 503,
-                              "llm_ttfb_ms": 1104,
-                              "tts_ttfb_ms": 85
-                            }
-                          }
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Acknowledge receipt with HTTP 200 and a JSON body within 10 seconds.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "Any JSON object."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "rtc.token_expiring": {
-      "post": {
-        "tags": [
-          "Sessions"
-        ],
-        "summary": "RTC token expiring",
-        "description": "Sent when the agent's RTC token is about to expire. This is a warning only: the agent stays in the channel, and the session continues. If you passed the agent's token when you started the session, [update the session](/en/api-reference/api-ref/conversational-ai/platform/update-session) with a new `transport.token` before the token expires.",
-        "x-event-type": 1101,
-        "security": [
-
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/AgoraSignatureV2"
-          },
-          {
-            "$ref": "#/components/parameters/AgoraSignature"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "noticeId",
-                  "productId",
-                  "eventType",
-                  "notifyMs",
-                  "sid",
-                  "payload"
-                ],
-                "properties": {
-                  "noticeId": {
-                    "type": "string",
-                    "description": "The notification ID. It stays the same when NCS retries the same event. Use it to deduplicate notifications."
-                  },
-                  "productId": {
-                    "type": "integer",
-                    "const": 23,
-                    "description": "The product ID. For the Conversational AI Platform, `23`."
-                  },
-                  "eventType": {
-                    "type": "integer",
-                    "const": 1101,
-                    "description": "The event type: `1101`, RTC token expiring."
-                  },
-                  "notifyMs": {
-                    "type": "integer",
-                    "description": "The time NCS sent the notification, as a Unix timestamp in milliseconds. It can change when NCS retries."
-                  },
-                  "sid": {
-                    "type": "string",
-                    "description": "The session ID. It's the same as `payload.agent_session_id`."
-                  },
-                  "payload": {
-                    "$ref": "#/components/schemas/WebhookRtcTokenExpiringPayload"
-                  }
-                }
-              },
-              "examples": {
-                "expiring": {
-                  "summary": "Token about to expire",
-                  "value": {
-                    "noticeId": "notice-1101-example",
-                    "productId": 23,
-                    "eventType": 1101,
-                    "notifyMs": 1789913450100,
-                    "sid": "a42ac95tp25py49fc37hp94vm67ht52h",
-                    "payload": {
-                      "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
-                      "occurred_at_ms": 1789913450000,
-                      "agent_name": "support-agent",
-                      "created_at": 1789913400,
-                      "transport": {
-                        "type": "rtc",
-                        "channel": "support-4821"
-                      },
-                      "message": "RTC token will expire soon."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Acknowledge receipt with HTTP 200 and a JSON body within 10 seconds.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "Any JSON object."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "telephony.state": {
-      "post": {
-        "tags": [
-          "Phone numbers"
-        ],
-        "summary": "Telephony state",
-        "description": "Sent when the state of an inbound or outbound phone call changes. Call state is separate from the session status: a `running` session doesn't mean that the call was answered. A call can also end before the session's post-call results are ready.",
-        "x-event-type": 1201,
-        "security": [
-
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/AgoraSignatureV2"
-          },
-          {
-            "$ref": "#/components/parameters/AgoraSignature"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "noticeId",
-                  "productId",
-                  "eventType",
-                  "notifyMs",
-                  "sid",
-                  "payload"
-                ],
-                "properties": {
-                  "noticeId": {
-                    "type": "string",
-                    "description": "The notification ID. It stays the same when NCS retries the same event. Use it to deduplicate notifications."
-                  },
-                  "productId": {
-                    "type": "integer",
-                    "const": 23,
-                    "description": "The product ID. For the Conversational AI Platform, `23`."
-                  },
-                  "eventType": {
-                    "type": "integer",
-                    "const": 1201,
-                    "description": "The event type: `1201`, Telephony state."
-                  },
-                  "notifyMs": {
-                    "type": "integer",
-                    "description": "The time NCS sent the notification, as a Unix timestamp in milliseconds. It can change when NCS retries."
-                  },
-                  "sid": {
-                    "type": "string",
-                    "description": "The session ID. It's the same as `payload.agent_session_id`."
-                  },
-                  "payload": {
-                    "$ref": "#/components/schemas/WebhookTelephonyStatePayload"
-                  }
-                }
-              },
-              "examples": {
-                "ended": {
-                  "summary": "Call ended",
-                  "value": {
-                    "noticeId": "notice-1201-example",
-                    "productId": 23,
-                    "eventType": 1201,
-                    "notifyMs": 1789913470100,
-                    "sid": "c42ac95tp25py49fc37hp94vm67ht52h",
-                    "payload": {
-                      "agent_session_id": "c42ac95tp25py49fc37hp94vm67ht52h",
-                      "custom_id": "customer-call-0001",
-                      "direction": "outbound",
-                      "from_number": "+14155550100",
-                      "to_number": "+14155550101",
-                      "state": "ended",
-                      "occurred_at_ms": 1789913470000,
-                      "hangup_reason": "USER_HANGUP",
-                      "hangup_reason_code": "NORMAL_CLEARING",
-                      "duration_seconds": 60
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Acknowledge receipt with HTTP 200 and a JSON body within 10 seconds.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "Any JSON object."
-                }
-              }
-            }
-          }
-        }
       }
     }
   }

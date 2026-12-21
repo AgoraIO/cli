@@ -1359,3 +1359,18 @@ reported as `envStatus: "credentials-required"` and init `status: "setup-require
 `--template-only` still avoids authentication, project resolution and env writes.
 
 See [V3 guide](convoai-v3.md) and [readiness report](convoai-v3-readiness.md).
+
+
+### `convoai session history <agent_session_id>`
+
+Returns the standard envelope with command `convoai session history` and
+`data: {body, etag, httpStatus, requestId}`. Body fields are `agent_session_id`,
+`status`, optional `start_ts` (Unix seconds), and `items` (possibly empty).
+Each item has `role` (`user` or `assistant`) and `content`; optional timing fields
+use milliseconds and `turn_id` is an integer. Replace previous snapshots on
+refresh. No history is cached or written to disk by this command.
+
+History failures use the standard codes: authentication exits 3; API failures
+exit 1 with `CONVOAI_API_ERROR` and HTTP status (403 access/data-policy denial,
+404 missing/inaccessible session, 409 not running). No raw error body is emitted.
+`--dry-run` is offline and saved agent UUIDs are rejected as session identifiers.

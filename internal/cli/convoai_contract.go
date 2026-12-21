@@ -86,6 +86,9 @@ func loadConvoAIContract() (*convoAIContract, error) {
 			case strings.Contains(path, "/campaigns"):
 				op.Group = "campaign"
 			}
+			if op.ID == "get-session-history" {
+				op.Verb = "history"
+			}
 			if strings.Contains(op.ID, "ephemeral") {
 				op.Verb = "start-ephemeral"
 			}

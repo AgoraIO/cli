@@ -1,42 +1,40 @@
 # V3 contract provenance
 
-`openapi.json` is a lossless YAML-to-JSON conversion of the engineering-supplied
-`rest-api-platform.en.yaml`, supplied December 17, 2026. Source SHA-256:
-
-```
-64a30e0a03162a4b0b5a52647fc72aeb7c1e3e620e79a4ff4eecf7e33176550a
-```
-
-Reproduce with Ruby's standard library:
+`openapi.json` is a lossless YAML-to-JSON conversion of
+[platform/fern/openapi.yaml](https://github.com/AgoraIO-Conversational-AI/agora-agent-fern-config/blob/e7084832ec8d4fd9a15b75254bed09f495abf95c/platform/fern/openapi.yaml)
+at Fern commit `e7084832ec8d4fd9a15b75254bed09f495abf95c` (PR #72).
+Source YAML SHA-256: `813d2ab16044cc5a11b203435927c7d300e38a85dea657ae22b575d350a18611`.
 
 ```sh
-ruby -ryaml -rjson -e 'puts JSON.pretty_generate(YAML.load_file(ARGV[0]))' /path/to/rest-api-platform.en.yaml > internal/cli/convoai/openapi.json
+ruby -ryaml -rjson -e 'puts JSON.pretty_generate(YAML.load_file(ARGV[0]))' /path/to/openapi.yaml > internal/cli/convoai/openapi.json
 ```
 
-The API has 35 operations and two server origins: `https://agents.api.agora.io`
-and `https://jp.agents.api.agora.io`. The REST path is `/v1/projects/{appid}`;
-the product version V3 does not imply a `/v3` path.
+This supersedes the December 17 engineering snapshot. The contract has **36
+operations**, including session history, and uses global/Japan GA origins with
+`/v1/projects/{appid}`. Product V3 does not imply a `/v3` path.
 
-The CLI leaves the source unchanged. Request validation rejects additional
-fields in structured objects to catch legacy fields and typos; explicitly open
-maps (provider params, variable values, tool JSON schemas) stay open. Responses
-allow additive fields. JSON Schema format assertions are enabled.
+Compared December 21 against the `openapi.yaml` files on all three SDK
+`feat/v3-clause-ga-alignment` branches. All share Git blob
+`d0b32e3f74fb72955b39eba78c5832d33ade6979`; every schema and path matches this
+Fern snapshot. Their `release/v3-platform` branches still contain the older
+32-operation contract (blob `63c72f44044f3400a5c1b61f89bda2d26e2aa1f4`).
+Use the alignment branch file, not the older release branch or stale PR prose.
 
-Documented semantic rules supplement the schema: saved credential references,
-realtime/cascaded separation, RTC subscriber identities, provider endpoint rules,
-session-only identifiers, and the 512 UTF-8 byte limit for speak.
+Confirmed changes: 72-hour lifecycle limits; nullable agent merge-patch fields
+and variable options; nullable inbound routing; non-null create/update pipeline;
+realtime turn detection and silence settings at pipeline level; extensible MLLM
+vendors; restricted live model params; nullable session start timestamps; and
+live session history. Provider availability remains a service-side decision.
 
-The source Idempotency-Key regex contains double-escaped character ranges. The
-CLI instead checks the documented 1–256 printable ASCII characters without
-spaces. This is a local validation correction, not a wire-contract change.
+The CLI keeps this snapshot unchanged. Structured requests reject unknown fields;
+explicitly open maps remain open. Responses allow additive fields. Supplemental
+validation enforces documented credential, endpoint, RTC identity and UTF-8 rules.
+Realtime headers allow non-sensitive metadata only, without secret references.
 
-Remaining inconsistencies needing the API/docs owners:
+The Idempotency-Key regex remains double-escaped upstream. The CLI enforces its
+documented 1–256 printable ASCII non-space contract. This local validation
+correction does not alter requests on the wire.
 
-- The YAML header still calls the contract Preview and says realtime is omitted,
-  although the body includes GA gateways and realtime operations.
-- CascadedPipeline's prose allows `{}` as the default pipeline, but its schema
-  requires `mode`, `llm`, and `tts`. Omit pipeline or use null until resolved.
-- AgentUpdate's prose permits clearing greeting with null; its schema declares
-  an object. The CLI follows the schema and does not silently rewrite it.
-- The public docs and Go SDK release branch inspected during this work still
-  include older routes/statuses. See the readiness report before rollout.
+Fern #72 is still an open engineering PR. Matching SDK specs establish contract
+alignment, not proof that the deployed service behaves identically. Authenticated
+GA acceptance remains required. Migration integration is a separate follow-up.

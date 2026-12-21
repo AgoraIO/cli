@@ -1299,3 +1299,15 @@ func webhookTestEnv(configHome, apiBaseURL string) map[string]string {
 		"AGORA_LOG_LEVEL":    "error",
 	}
 }
+
+func TestCLIConvoAIHistoryDryRun(t *testing.T) {
+	env := map[string]string{"AGORA_HOME": t.TempDir(), "AGORA_APP_ID": "", "AGORA_AGENTS_V3_BASE_URL": "", "AGORA_CUSTOMER_ID": "", "AGORA_CUSTOMER_SECRET": "", "AGORA_CONVOAI_TOKEN": "", "DO_NOT_TRACK": "1"}
+	result := runCLI(t, []string{"convoai", "session", "history", testPlatformSessionID, "--dry-run", "--json"}, cliRunOptions{env: env})
+	if result.exitCode != 0 || !strings.Contains(result.stdout, `"command":"convoai session history"`) || !strings.Contains(result.stdout, `"operation":"get-session-history"`) {
+		t.Fatal(result.stdout, result.stderr)
+	}
+	result = runCLI(t, []string{"convoai", "session", "history", testPlatformAgentID, "--dry-run", "--json"}, cliRunOptions{env: env})
+	if result.exitCode == 0 {
+		t.Fatal("saved agent UUID accepted as a session identifier")
+	}
+}
