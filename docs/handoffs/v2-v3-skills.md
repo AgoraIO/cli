@@ -30,3 +30,17 @@ bypass the guard. Published CLI users should use `quickstart create --ref v2`
 until --engine-version ships. Python v3 is currently 3.0.0b1 (prerelease), whereas
 Go/TypeScript are reported as stable 3.0.0; verify release status before making
 stability claims. Do not describe the Python package as stable GA.
+
+### Confirmed release policy and coordination owner
+
+Product has approved launching Python v3 with `agora-agents==3.0.0b1`
+(tag `v3.0.0-beta.1`) as an explicitly disclosed prerelease. A stable Python
+3.0.0 release is not a prerequisite solely because this package is beta; normal
+publication, compatibility and acceptance checks still apply. Correct any setup
+instruction that substitutes `agora-agents==3.0.0` before that release exists.
+
+@littledogwang is the CLI coordination owner for CN verification and will work
+with the regional quickstart/docs owners. Keep the regional setup block until
+endpoint/provider configuration and CLI setup are verified. The owner must also
+provide an approved support/setup URL for the actionable CLI error. That URL is
+still outstanding; do not invent one or recommend bypassing the guard.

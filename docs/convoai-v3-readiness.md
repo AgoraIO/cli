@@ -366,3 +366,17 @@ must explicitly agree on rollout and legacy-client handling. Python v3 is report
 as 3.0.0b1 / v3.0.0-beta.1, a prerelease, while Go/TypeScript are stable 3.0.0;
 Python stability claims and acceptance must reflect that distinction. All
 quickstarts should ignore `/.agora/` and their credential env files.
+
+### Confirmed release policy and coordination owner
+
+Product has approved launching Python v3 with `agora-agents==3.0.0b1`
+(tag `v3.0.0-beta.1`) as an explicitly disclosed prerelease. A stable Python
+3.0.0 release is not a prerequisite solely because this package is beta; normal
+publication, compatibility and acceptance checks still apply. Correct any setup
+instruction that substitutes `agora-agents==3.0.0` before that release exists.
+
+@littledogwang is the CLI coordination owner for CN verification and will work
+with the regional quickstart/docs owners. Keep the regional setup block until
+endpoint/provider configuration and CLI setup are verified. The owner must also
+provide an approved support/setup URL for the actionable CLI error. That URL is
+still outstanding; do not invent one or recommend bypassing the guard.

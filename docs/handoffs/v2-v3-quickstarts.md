@@ -27,3 +27,17 @@ minimum supported CLI and rollout/legacy-client handling. README guidance should
 use `agora quickstart create --ref v2` until the selector release ships. Use plain
 v2/v3 language in public documentation. Record Python 3.0.0b1 / v3.0.0-beta.1 as
 prerelease rather than stable. Go and TypeScript are reported as stable 3.0.0.
+
+### Confirmed release policy and coordination owner
+
+Product has approved launching Python v3 with `agora-agents==3.0.0b1`
+(tag `v3.0.0-beta.1`) as an explicitly disclosed prerelease. A stable Python
+3.0.0 release is not a prerequisite solely because this package is beta; normal
+publication, compatibility and acceptance checks still apply. Correct any setup
+instruction that substitutes `agora-agents==3.0.0` before that release exists.
+
+@littledogwang is the CLI coordination owner for CN verification and will work
+with the regional quickstart/docs owners. Keep the regional setup block until
+endpoint/provider configuration and CLI setup are verified. The owner must also
+provide an approved support/setup URL for the actionable CLI error. That URL is
+still outstanding; do not invent one or recommend bypassing the guard.
