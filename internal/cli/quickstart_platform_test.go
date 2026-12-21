@@ -138,6 +138,8 @@ func TestPlatformMissingAndEscapingLayout(t *testing.T) {
 }
 
 func TestCLIPlatformInitSkipsRTCProvisioning(t *testing.T) {
+	// This test covers provisioning, not detached telemetry delivery.
+	t.Setenv("DO_NOT_TRACK", "1")
 	home, root := t.TempDir(), t.TempDir()
 	api := newFakeCLIBFF()
 	defer api.server.Close()
