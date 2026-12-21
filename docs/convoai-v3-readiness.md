@@ -329,7 +329,7 @@ and final revision checks before public GA. Global schema alignment is resolved.
 ## Dual-version onboarding update
 
 The CLI now has per-command/environment engine selection, a remembered global
-new-app preference, CN V2 defaults, local `.agora/engine.json` metadata, and JSON
+new-app preference, regional compatibility guards, local `.agora/engine.json` metadata, and JSON
 recovery guidance. First eligible interactive global init defaults to V3; later
 runs use the remembered selection. Existing unversioned apps are not inferred
 from SDK versions or migrated. Platform/direct API commands require global V3.
@@ -351,3 +351,18 @@ Dual-version local validation passed with Go 1.26.12: `go test -count=1 ./...`,
 `PATH=/private/tmp/agora-v3-tools:$PATH LINT_GO_STRICT=1 make lint`,
 `go vet ./...`, and `make build`. These selector tests use local fixtures, not
 new live service calls. Check hosted CI for this revision before merge.
+
+### Quickstart-owner review corrections
+
+The proposed automatic CN-to-v2 fallback was not a validated runtime path: Go,
+Python and Next.js v2 used Area.US and global providers; Android defaulted to
+NORTH_AMERICA. CLI Conversational AI setup now stops in that context pending an
+owner-approved regional configuration. No routing guarantee is inferred from a
+branch name. Public version guidance uses v2/v3; technical guardrails remain.
+
+Existing released CLIs clone the default branch, so publishing an update after
+the main switch does not protect clients that do not upgrade. Release owners
+must explicitly agree on rollout and legacy-client handling. Python v3 is reported
+as 3.0.0b1 / v3.0.0-beta.1, a prerelease, while Go/TypeScript are stable 3.0.0;
+Python stability claims and acceptance must reflect that distinction. All
+quickstarts should ignore `/.agora/` and their credential env files.

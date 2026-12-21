@@ -23,15 +23,15 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ### Added
 
-- Add V2/V3 quickstart selection with `--engine-version`, `AGORA_ENGINE_VERSION`, remembered global defaults, CN V2 defaults, local app metadata and machine-readable recovery guidance. V3 uses main and maintained V2 uses v2; existing apps are not migrated. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Add V2/V3 quickstart selection with `--engine-version`, `AGORA_ENGINE_VERSION`, remembered global defaults, regional compatibility guards, local app metadata and machine-readable recovery guidance. V3 uses main and maintained V2 uses v2; existing apps are not migrated. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 - Add `agora convoai` with the 36 operations in the engineering V3 Platform contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors.
-- Add the nested `platform` quickstart scenario for Go, Python and Next.js, server-only REST credentials, and `init --ref`. Existing voice-agent defaults, RTC layouts, Android and recipes are preserved.
+- Add the nested `platform` quickstart scenario for Go, Python and Next.js, server-only REST credentials, and `init --ref`. Existing voice-agent scenarios, RTC layouts, Android and recipes remain supported.
 - Add V3 examples, migration guidance and an offline OpenAPI schema command. The engineering migration utility is an outstanding integration dependency; `convoai migrate` reports its unavailability without modifying files.
 
 ### Compatibility
 
-- New global Conversational AI scaffolds now explicitly select V3/main; use `--engine-version 2` to select the maintained V2 branch. This changes the default for new scaffolds, not existing applications. Upstream main must contain V3 before release; use `--ref v3` during transition. Direct API management and Platform are rejected in CN/V2 contexts.
+- New global Conversational AI scaffolds now explicitly select V3/main; use `--engine-version 2` to select the maintained V2 branch. This changes the default for new scaffolds, not existing applications. Upstream main must contain V3 before release; use `--ref v3` during transition. Direct API management and Platform require v3. Conversational AI quickstarts stop in unsupported configured regions instead of falling back to potentially incorrect routing.
 
 - These are additive CLI commands. V3 application migration separates persistent `agent_id` from `agent_session_id`, uses the GA `/v1/projects` routes, lowercase session statuses, HTTP 201 session creation and colon session actions. Do not use the old preview SDK response/routing assumptions with these commands.
 - Recommended release candidate: **0.3.0-rc.1**. Do not publish GA until the readiness report's blockers are resolved.

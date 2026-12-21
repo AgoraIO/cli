@@ -181,7 +181,8 @@ Replace history snapshots rather than appending; retention none disables reads.
 Migration tooling is a post-V3 follow-up, not a release gate by itself.
 
 Engine selection: --engine-version 2|3, AGORA_ENGINE_VERSION, or config update
---engine-version auto|2|3. New global quickstarts use V3/main; CN uses V2/v2.
+--engine-version auto|2|3. New supported quickstarts use v3/main; --engine-version 2 selects v2.
+Unsupported configured regions stop; never assume a v2 ref fixes regional routing.
 Use --ref v3 until upstream main is updated. Existing local apps are preserved;
 never infer their version from the remote project or silently change dependencies.
 Read engineSelection in JSON setup results and engine:selected progress events.

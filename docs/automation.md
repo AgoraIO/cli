@@ -1382,8 +1382,9 @@ headless equivalent. `agora config update --engine-version auto|2|3` sets the
 new-global-app default. Explicit flags take precedence over the environment;
 explicit maintained `--ref v2`/`--ref v3` also select a version and conflicting
 flags fail. Otherwise the persisted default applies, then the regional default.
-CN always defaults to V2 regardless of a saved global preference. Explicit V3
-or Platform in a CN context fails before V3 requests; no geolocation is used.
+Unsupported configured regions fail before Conversational AI setup or v3 API
+requests. Selecting v2 is not proof of regional routing/provider compatibility.
+No geolocation is used.
 
 New V3 quickstarts clone `main`; V2 clones `v2` in the same repository. Until V3
 lands on main, use `--ref v3` explicitly. Custom refs remain supported; their
@@ -1396,7 +1397,7 @@ On the first global interactive `init` with no version/ref/default, Enter select
 V3; V2 is available. A successful defaulted global init remembers the selection
 in CLI config. Non-interactive init never prompts and remembers its resolved
 default after success. One-off flags/env/ref choices do not change that default.
-Platform is inherently V3 and does not show a V2 choice. CN shows no version prompt.
+Platform is inherently V3 and does not show a V2 choice. Unsupported regions show no version prompt and return an actionable error.
 
 Successful Conversational AI `init`/`quickstart create` results include
 `engineVersion`, `ref`, and `engineSelection` with `engineVersion`, `ref`, `region`,

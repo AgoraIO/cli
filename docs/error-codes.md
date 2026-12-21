@@ -38,7 +38,7 @@ This catalog is the source of truth for stable codes. CI runs `make snapshot-err
 |------|------|---------|----------|
 | `ENGINE_VERSION_INVALID` | 1 | Invalid version or local engine metadata. | Use 2 or 3; persisted defaults also accept auto. Restore invalid metadata without assuming that editing it migrates code. |
 | `ENGINE_VERSION_CONFLICT` | 1 | Ref, workspace or scenario conflicts with the requested version. | Preserve the recorded app version or create a separate scaffold with the desired version. |
-| `ENGINE_VERSION_UNSUPPORTED` | 1 | Version unavailable for this region, scenario or command. | CN and V2 use voice-agent quickstarts; Platform/API management requires global V3. Recipes currently do not support this selector. |
+| `ENGINE_VERSION_UNSUPPORTED` | 1 | Version unavailable for this region, scenario or command. | Use v2 or v3 only in supported configured regions; Platform/API management requires v3. For unsupported regions obtain a verified setup from its owners; selecting v2 does not fix routing. Recipes currently do not support this selector. |
 
 ### Quickstart / init
 

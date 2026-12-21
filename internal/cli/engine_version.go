@@ -68,10 +68,7 @@ func (a *App) selectEngine(template quickstartTemplate, ref, region string) (eng
 		version = refVersion
 	}
 	if region == regionCN {
-		if version == "3" || template.Scenario == "platform" {
-			return engineSelection{}, engineCNError()
-		}
-		version = "2" // Global preference never upgrades CN to V3.
+		return engineSelection{}, engineCNError()
 	}
 	if version == "" && engineVersionValid(a.cfg.EngineVersion) {
 		version = a.cfg.EngineVersion
@@ -93,7 +90,7 @@ func (a *App) selectEngine(template quickstartTemplate, ref, region string) (eng
 }
 
 func engineCNError() error {
-	return &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: "V3 is unavailable for the CN Console context. Use --scenario voice-agent --engine-version 2 for onboarding. Direct convoai API commands require a global V3 context; no request was sent to the V3 service."}
+	return &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: "Conversational AI setup and direct API management are not supported for the selected Console region. The quickstarts do not yet have a verified endpoint/provider configuration for this region. Stop and obtain a supported setup from your regional quickstart owners; selecting v2 does not fix routing. Do not change regions just to bypass this check."}
 }
 
 func readEngineSelection(root string) (engineSelection, bool, error) {
@@ -127,7 +124,7 @@ func engineGuidance(selection engineSelection, template string) map[string]any {
 		"scope":          "local quickstart; does not change the remote project or migrate an existing app",
 		"v2Command":      "agora init my-v2-agent --template " + template + " --engine-version 2",
 		"defaultCommand": "agora config update --engine-version 2",
-		"message":        "V3 is the global default for new apps; V2 remains maintained on the v2 branch. Use --engine-version 2 for one new app; changing the default never migrates existing apps.",
+		"message":        "v3 is the default for new supported apps; v2 remains maintained on the v2 branch. Use --engine-version 2 for one new app; changing the default never migrates existing apps.",
 	}
 }
 
@@ -141,7 +138,7 @@ func (a *App) checkExistingEngine(root string, template quickstartTemplate, regi
 	if err != nil {
 		return selection, err
 	}
-	if region == regionCN && (explicit == "3" || selection.EngineVersion == "3" || template.Scenario == "platform") {
+	if region == regionCN && (template.Scenario == "voice-agent" || template.Scenario == "platform") {
 		return selection, engineCNError()
 	}
 	if found && explicit != "" && explicit != selection.EngineVersion {
@@ -212,7 +209,7 @@ func (a *App) requireV3Engine(options convoAIOptions) error {
 }
 
 func promptEngineVersion(in io.Reader, out io.Writer) (string, error) {
-	if _, err := fmt.Fprint(out, "Conversational AI version: [3] V3 (recommended), 2 V2 (maintained legacy). Press Enter for V3: "); err != nil {
+	if _, err := fmt.Fprint(out, "Conversational AI version: [3] v3 (recommended), 2 v2 (maintained legacy). Press Enter for v3: "); err != nil {
 		return "", err
 	}
 	line, err := bufio.NewReader(in).ReadString('\n')

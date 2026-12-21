@@ -553,6 +553,13 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		return nil, err
 	}
 
+	initialRegion, err := a.engineRegion()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := a.selectEngine(template, ref, initialRegion); err != nil {
+		return nil, err
+	}
 	var boundProject *projectTarget
 	if !templateOnly {
 		if target, ok, err := a.resolveOptionalProjectTarget(explicitProject, ""); err != nil {
@@ -600,7 +607,7 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 	}
 	ref = engine.Ref
 	if engine.EngineVersion != "" {
-		progress.emit("engine:selected", "Using engine V"+engine.EngineVersion+"; use --engine-version 2 for a new V2 app.", engineGuidance(engine, template.Template))
+		progress.emit("engine:selected", "Using engine v"+engine.EngineVersion+"; use --engine-version 2 for a new v2 app.", engineGuidance(engine, template.Template))
 	}
 	repoURL, overrideKey, err := a.quickstartRepoURL(template)
 	if err != nil {
@@ -685,7 +692,7 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 	if engine.EngineVersion != "" {
 		result["engineVersion"] = engine.EngineVersion
 		result["engineSelection"] = engineGuidance(engine, template.Template)
-		result["nextSteps"] = append(setup.NextSteps, "# Engine V"+engine.EngineVersion+" selected. For a separate V2 app: agora init my-v2-agent --template "+template.Template+" --engine-version 2")
+		result["nextSteps"] = append(setup.NextSteps, "# Engine v"+engine.EngineVersion+" selected. For a separate v2 app: agora init my-v2-agent --template "+template.Template+" --engine-version 2")
 	}
 	if len(setup.Dependencies) > 0 {
 		result["dependencies"] = setup.Dependencies

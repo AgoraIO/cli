@@ -17,8 +17,8 @@ func TestEngineSelectionDefaultsAndOverrides(t *testing.T) {
 		fail                                                               bool
 	}{
 		{name: "global", region: "global", wantVersion: "3", wantRef: "main"},
-		{name: "CN", region: "cn", wantVersion: "2", wantRef: "v2"},
-		{name: "CN ignores global preference", region: "cn", pref: "3", wantVersion: "2", wantRef: "v2"},
+		{name: "CN blocked pending upstream routing", region: "cn", fail: true},
+		{name: "CN cannot fall back to V2", region: "cn", pref: "2", fail: true},
 		{name: "one-off legacy", region: "global", flag: "2", pref: "3", wantVersion: "2", wantRef: "v2"},
 		{name: "environment", region: "global", env: "2", wantVersion: "2", wantRef: "v2"},
 		{name: "flag beats env", region: "global", env: "2", flag: "3", wantVersion: "3", wantRef: "main"},
@@ -226,5 +226,34 @@ func TestCLIEngineFailureStillReportsSelection(t *testing.T) {
 	}
 	if !strings.Contains(lines[len(lines)-1], `"ok":false`) {
 		t.Fatal("terminal envelope must remain last")
+	}
+}
+
+func TestCLIUnsupportedRegionStopsBeforeScaffoldOrProjectMutation(t *testing.T) {
+	root, home := t.TempDir(), t.TempDir()
+	env := map[string]string{"AGORA_HOME": home, "DO_NOT_TRACK": "1", "AGORA_API_BASE_URL": "http://127.0.0.1:1"}
+	if err := saveContext(env, projectContext{CurrentRegion: regionCN}); err != nil {
+		t.Fatal(err)
+	}
+	for _, kind := range []string{"go", "python", "nextjs", "android"} {
+		for _, version := range []string{"2", "3"} {
+			name := kind + version
+			for _, args := range [][]string{
+				{"init", name, "--template", kind, "--engine-version", version, "--new-project", "--json"},
+				{"quickstart", "create", name, "--template", kind, "--engine-version", version, "--template-only", "--json"},
+			} {
+				result := runCLI(t, args, cliRunOptions{env: env, workdir: root})
+				if result.exitCode != 1 || !strings.Contains(result.stdout, "ENGINE_VERSION_UNSUPPORTED") || !strings.Contains(result.stdout, "selecting v2 does not fix routing") {
+					t.Fatal(result.stdout, result.stderr)
+				}
+				if _, err := os.Stat(filepath.Join(root, name)); !os.IsNotExist(err) {
+					t.Fatalf("created scaffold: %s %v", name, err)
+				}
+			}
+		}
+	}
+	a := &App{env: env}
+	if _, err := a.checkExistingEngine(root, quickstartTemplate{Scenario: "voice-agent"}, regionCN); err == nil {
+		t.Fatal("existing v2 env write should not imply regional readiness")
 	}
 }

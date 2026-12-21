@@ -77,7 +77,7 @@ func skillsCatalog() []skill {
 			NextSteps: []string{
 				"Open http://localhost:3000 to verify the app boots.",
 				"Run agora project doctor --feature convoai --deep --json to validate project and quickstart readiness.",
-				"Read engineSelection in setup JSON. New global apps default to V3/main; CN uses V2/v2. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
+				"Read engineSelection in setup JSON. New supported apps default to v3/main; unsupported configured regions stop. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
 			},
 		},
 		{
@@ -94,7 +94,7 @@ func skillsCatalog() []skill {
 			NextSteps: []string{
 				"Configure your model provider keys in server/.env (already created with Agora App ID + Certificate).",
 				"Run agora project doctor --feature convoai --json before going live.",
-				"Read engineSelection in setup JSON. New global apps default to V3/main; CN uses V2/v2. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
+				"Read engineSelection in setup JSON. New supported apps default to v3/main; unsupported configured regions stop. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
 			},
 		},
 		{
@@ -111,7 +111,7 @@ func skillsCatalog() []skill {
 			NextSteps: []string{
 				"Configure your model provider keys in server/.env (already created with Agora App ID + Certificate).",
 				"Run agora project doctor --feature convoai --json before going live.",
-				"Read engineSelection in setup JSON. New global apps default to V3/main; CN uses V2/v2. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
+				"Read engineSelection in setup JSON. New supported apps default to v3/main; unsupported configured regions stop. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
 			},
 		},
 		{

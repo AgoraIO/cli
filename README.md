@@ -437,8 +437,8 @@ Full guide with debug logging, CI tips, completion troubleshooting, and the `--d
 
 ### Maintaining V2 and V3 applications
 
-New global Conversational AI quickstarts default to V3 on `main`; CN Console
-contexts default to maintained V2 on `v2`. First-time interactive global init
+New Conversational AI quickstarts default to v3 on `main`; maintained v2 is
+available on `v2`. Unsupported configured regions stop with actionable guidance. First-time interactive init
 offers a choice (Enter selects V3) and remembers it after successful setup.
 Version guidance is also included in non-interactive and JSON output.
 
