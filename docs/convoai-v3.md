@@ -29,7 +29,9 @@ and `--project`.
 The default origin is `https://agents.api.agora.io`. For Japan, pass
 `--endpoint https://jp.agents.api.agora.io`, or set
 `AGORA_AGENTS_V3_BASE_URL`. The CLI does not infer the deployment region from a
-model name or Console region. Only origins are accepted, without paths or query
+model name or Console region. Japan is listed in the pinned Fern contract but
+omitted from the current SDK release specs; confirm availability with the service
+owner before relying on that regional gateway. Only origins are accepted, without paths or query
 strings. HTTPS is required except for loopback mock servers. Redirects are not
 followed with credentials.
 

@@ -54,7 +54,7 @@ applications, Android, or recipes. Voice-agent remains the default.
 
 The current source of truth is Fern #72 at commit
 `e7084832ec8d4fd9a15b75254bed09f495abf95c`. Its paths and schemas match all three
-SDK GA alignment branches. The older SDK release branches remain behind.
+SDK GA alignment branches. The SDK release branches now match its paths and schemas after their PR merges.
 `internal/cli/convoai/SOURCE.md` records the source hash and comparison evidence.
 
 Historical sources reviewed during the initial audit:
@@ -71,8 +71,7 @@ The supplied contract specifies global/Japan GA origins, `/v1/projects`,
 HTTP 201 session creation, lowercase session statuses, realtime pipelines, and
 `:stop`, `:speak`, `:inject`, `:interrupt`. The initially inspected SDK
 implementations retained older preview defaults and `/sessions/{id}/stop`; the
-TypeScript session-start type still has `STARTING | RUNNING`. The current SDK alignment branches now match the pinned Fern contract; older
-release branches remain behind.
+TypeScript session-start type still has `STARTING | RUNNING`. The current SDK alignment branches now match the pinned Fern contract; the release branches now match as well.
 
 ## 3. Changes implemented and feature parity
 
@@ -268,8 +267,9 @@ GA. The existing unrelated work in the original checkout was preserved.
 ## December 21 contract alignment and release scope
 
 - Pinned Fern #72 and verified schema/path equality with Go, Python and TypeScript
-  `feat/v3-clause-ga-alignment` specs. Older `release/v3-platform` specs have 32
-  operations and must not be used as the GA source.
+  `feat/v3-clause-ga-alignment` specs. After the SDK merges, `release/v3-platform` also matches all 36 operations,
+  paths and schemas. SDK server metadata now lists global only; Fern still lists
+  Japan too. Default global behavior agrees; Japan requires confirmation.
 - Added the 36th operation, `session history`, plus nullable update, duration,
   realtime turn detection, header and live-parameter regression coverage.
 - Status filters and GA-only endpoint/retry guidance from reviewer feedback remain.

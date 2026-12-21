@@ -16,9 +16,13 @@ operations**, including session history, and uses global/Japan GA origins with
 Compared December 21 against the `openapi.yaml` files on all three SDK
 `feat/v3-clause-ga-alignment` branches. All share Git blob
 `d0b32e3f74fb72955b39eba78c5832d33ade6979`; every schema and path matches this
-Fern snapshot. Their `release/v3-platform` branches still contain the older
-32-operation contract (blob `63c72f44044f3400a5c1b61f89bda2d26e2aa1f4`).
-Use the alignment branch file, not the older release branch or stale PR prose.
+Fern snapshot. A subsequent recheck after the SDK PR merges confirmed that all three
+`release/v3-platform` branches now share blob
+`ab5d5ee9f92058c8c6d54537115f13e8e524706e`. Their 36 operations, paths and schemas
+match this CLI snapshot. Their only top-level difference is `servers`: the SDK
+release specs list only the global gateway, while this Fern snapshot also lists
+Japan. The CLI defaults to the global gateway; Japan availability remains
+unverified and requires service-owner confirmation before regional acceptance.
 
 Confirmed changes: 72-hour lifecycle limits; nullable agent merge-patch fields
 and variable options; nullable inbound routing; non-null create/update pipeline;
