@@ -434,3 +434,23 @@ Full guide with debug logging, CI tips, completion troubleshooting, and the `--d
 - Security policy: [SECURITY.md](SECURITY.md)
 - Support and contact channels: [SUPPORT.md](SUPPORT.md)
 - Contributor and agent guide: [AGENTS.md](AGENTS.md), plus [CONTRIBUTING.md](CONTRIBUTING.md)
+
+### Maintaining V2 and V3 applications
+
+New global Conversational AI quickstarts default to V3 on `main`; CN Console
+contexts default to maintained V2 on `v2`. First-time interactive global init
+offers a choice (Enter selects V3) and remembers it after successful setup.
+Version guidance is also included in non-interactive and JSON output.
+
+```sh
+agora init legacy-agent --template nextjs --engine-version 2
+agora init new-agent --template nextjs --engine-version 3
+agora config update --engine-version 2   # prefer V2 for future global apps
+agora config update --engine-version 3   # prefer V3 for future global apps
+```
+
+Until upstream V3 quickstarts merge into `main`, add `--ref v3` to V3 setup.
+The same Agora project can serve both versions. Each new local scaffold records
+its choice; upgrading the CLI or changing defaults never migrates existing apps.
+Direct `convoai` API management is available only for global V3. Engine-version
+selection currently applies to quickstart templates, not recipes.

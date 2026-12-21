@@ -261,15 +261,16 @@ func mcpTools() []map[string]any {
 		// Quickstart
 		mcpTool("agora.quickstart.list", "List quickstart templates", nil),
 		mcpTool("agora.quickstart.create", "Clone a quickstart with a project or explicitly as template-only", map[string]string{
-			"name":         "string",
-			"template":     "string",
-			"scenario":     "string",
-			"project":      "string",
-			"templateOnly": "boolean",
-			"ref":          "string",
-			"dir":          "string",
+			"name":          "string",
+			"template":      "string",
+			"scenario":      "string",
+			"engineVersion": "string",
+			"project":       "string",
+			"templateOnly":  "boolean",
+			"ref":           "string",
+			"dir":           "string",
 		}),
-		mcpTool("agora.quickstart.env_write", "Write env values into a previously-cloned quickstart", map[string]string{"dir": "string", "template": "string", "scenario": "string", "project": "string"}),
+		mcpTool("agora.quickstart.env_write", "Write env values into a previously-cloned quickstart", map[string]string{"dir": "string", "template": "string", "scenario": "string", "project": "string", "engineVersion": "string"}),
 
 		// Recipe catalog
 		mcpTool("agora.recipes.list", "List recipes from the Agora catalog", map[string]string{"type": "string"}),
@@ -282,6 +283,7 @@ func mcpTools() []map[string]any {
 			"template":      "string",
 			"recipe":        "string",
 			"scenario":      "string",
+			"engineVersion": "string",
 			"ref":           "string",
 			"project":       "string",
 			"newProject":    "boolean",
@@ -373,6 +375,15 @@ func (a *App) callMCPTool(name string, args map[string]any, progress progressEmi
 }
 
 func (a *App) dispatchMCPTool(name string, args map[string]any, progress progressEmitter, op *analyticsOperation) (any, error) {
+	// Per-call overrides must not leak into the long-lived MCP App.
+	if version := stringArg(args, "engineVersion"); version != "" {
+		scoped := *a
+		scoped.rootEngineVersion = version
+		a = &scoped
+		if _, err := a.explicitEngineVersion(); err != nil {
+			return nil, err
+		}
+	}
 	switch name {
 
 	case "agora.version":
@@ -617,6 +628,9 @@ func (a *App) dispatchMCPTool(name string, args map[string]any, progress progres
 			return nil, &cliError{Message: "init source is required; pass template or recipe.", Code: "INIT_SOURCE_REQUIRED"}
 		}
 		scenario := stringArg(args, "scenario")
+		if recipeID != "" && (a.rootEngineVersion != "" || strings.TrimSpace(a.env["AGORA_ENGINE_VERSION"]) != "") {
+			return nil, &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: "Recipe engine-version metadata is unavailable. Omit the version override or use a versioned quickstart template."}
+		}
 		if recipeID != "" && (scenario != "" || stringArg(args, "ref") != "") {
 			return nil, &cliError{Message: "scenario is only valid with a quickstart template.", Code: "INIT_SOURCE_CONFLICT"}
 		}

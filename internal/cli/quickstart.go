@@ -587,6 +587,21 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		}
 	}
 
+	region, err := a.engineRegion()
+	if err != nil {
+		return nil, err
+	}
+	if boundProject != nil {
+		region = boundProject.region
+	}
+	engine, err := a.selectEngine(template, ref, region)
+	if err != nil {
+		return nil, err
+	}
+	ref = engine.Ref
+	if engine.EngineVersion != "" {
+		progress.emit("engine:selected", "Using engine V"+engine.EngineVersion+"; use --engine-version 2 for a new V2 app.", engineGuidance(engine, template.Template))
+	}
 	repoURL, overrideKey, err := a.quickstartRepoURL(template)
 	if err != nil {
 		return nil, err
@@ -600,6 +615,12 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 	}
 
 	written := []string{}
+	if engine.EngineVersion != "" {
+		if err := writeEngineSelection(absTarget, engine); err != nil {
+			return nil, err
+		}
+		written = append(written, engineSelectionPath)
+	}
 	envStatus := "template-only"
 	envPath := ""
 	if boundProject != nil {
@@ -660,6 +681,11 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		"written":          written,
 		"nextSteps":        setup.NextSteps,
 		"ref":              ref,
+	}
+	if engine.EngineVersion != "" {
+		result["engineVersion"] = engine.EngineVersion
+		result["engineSelection"] = engineGuidance(engine, template.Template)
+		result["nextSteps"] = append(setup.NextSteps, "# Engine V"+engine.EngineVersion+" selected. For a separate V2 app: agora init my-v2-agent --template "+template.Template+" --engine-version 2")
 	}
 	if len(setup.Dependencies) > 0 {
 		result["dependencies"] = setup.Dependencies
@@ -740,6 +766,10 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 		return nil, errNoProjectSelected
 	}
 
+	engine, err := a.checkExistingEngine(absTarget, template, target.region)
+	if err != nil {
+		return nil, err
+	}
 	envPath, status, err := seedQuickstartEnv(absTarget, template, layout, target.project, a.env)
 	if err != nil {
 		return nil, err
@@ -759,6 +789,7 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 	}
 	return map[string]any{
 		"action":           "env-write",
+		"engineVersion":    engine.EngineVersion,
 		"envPath":          envPath,
 		"metadataPath":     filepath.ToSlash(filepath.Join(localAgoraDirName, localProjectFileName)),
 		"path":             absTarget,

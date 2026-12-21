@@ -271,8 +271,8 @@ func TestCLIQuickstartListAndCreate(t *testing.T) {
 	if createUnbound.exitCode != 0 || !strings.Contains(createUnbound.stdout, `"envStatus":"template-only"`) {
 		t.Fatalf("unexpected unbound quickstart create result: %+v", createUnbound)
 	}
-	if !strings.Contains(createUnbound.stdout, `"written":[]`) {
-		t.Fatalf("expected unbound quickstart written field to be an empty array, got: %s", createUnbound.stdout)
+	if !strings.Contains(createUnbound.stdout, `"written":[".agora/engine.json"]`) {
+		t.Fatalf("expected unbound quickstart to record engine metadata without credentials, got: %s", createUnbound.stdout)
 	}
 	if _, err := os.Stat(filepath.Join(unboundTarget, ".git")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("did not expect upstream .git in unbound scaffold, got %v", err)
@@ -291,7 +291,7 @@ func TestCLIQuickstartListAndCreate(t *testing.T) {
 		},
 		workdir: rootDir,
 	})
-	if templateOnlyWithContext.exitCode != 0 || !strings.Contains(templateOnlyWithContext.stdout, `"envStatus":"template-only"`) || !strings.Contains(templateOnlyWithContext.stdout, `"written":[]`) {
+	if templateOnlyWithContext.exitCode != 0 || !strings.Contains(templateOnlyWithContext.stdout, `"envStatus":"template-only"`) || !strings.Contains(templateOnlyWithContext.stdout, `"written":[".agora/engine.json"]`) {
 		t.Fatalf("expected --template-only to bypass global project context, got %+v", templateOnlyWithContext)
 	}
 	if _, err := os.Stat(filepath.Join(templateOnlyWithContextTarget, ".agora", "project.json")); !errors.Is(err, os.ErrNotExist) {

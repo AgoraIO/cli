@@ -88,6 +88,9 @@ Use --feature to specify which features to enable on a newly created project (re
 				}
 				templateID = selected
 			}
+			if recipeID != "" && (a.rootEngineVersion != "" || strings.TrimSpace(a.env["AGORA_ENGINE_VERSION"]) != "") {
+				return &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: "Recipes do not yet declare engine-version compatibility. Omit --engine-version to preserve the recipe workflow, or use --template with an explicit engine version."}
+			}
 			if recipeID != "" && (scenario != "" || ref != "") {
 				return &cliError{Message: "--scenario is only valid with a quickstart template.", Code: "INIT_SOURCE_CONFLICT"}
 			}
@@ -120,7 +123,27 @@ Use --feature to specify which features to enable on a newly created project (re
 				if selectErr != nil {
 					return selectErr
 				}
+				remember := false
+				region, regionErr := a.engineRegion()
+				if regionErr != nil {
+					return regionErr
+				}
+				if (template.Scenario == "voice-agent" || template.Scenario == "platform") && region == regionGlobal && a.rootEngineVersion == "" && strings.TrimSpace(a.env["AGORA_ENGINE_VERSION"]) == "" && !engineVersionValid(a.cfg.EngineVersion) && ref == "" {
+					remember = true
+					if !a.noInput() && a.resolveOutputMode(cmd) != outputJSON && !isCIEnvironment(a.osEnv) && isTTY(os.Stdin) && template.Scenario != "platform" {
+						choice, promptErr := promptEngineVersion(os.Stdin, cmd.ErrOrStderr())
+						if promptErr != nil {
+							return promptErr
+						}
+						a.rootEngineVersion = choice
+					}
+				}
 				result, err = a.initProject(args[0], targetDir, template, existingProject, features, rtmDataCenter, newProject, promptForReuse, cmd.ErrOrStderr(), os.Stdin, progress, op, ref)
+				if err == nil && remember {
+					if saveErr := a.rememberEngineVersion(asString(result["engineVersion"])); saveErr != nil {
+						return saveErr
+					}
+				}
 			}
 			if err != nil {
 				return err
@@ -384,6 +407,17 @@ func (a *App) initProject(name, targetDir string, template quickstartTemplate, e
 	if !template.Available || !template.SupportsInit {
 		return nil, &cliError{Message: fmt.Sprintf("Quickstart template %q is not supported by `agora init`. Use `agora quickstart create` instead.", template.ID), Code: "QUICKSTART_TEMPLATE_UNAVAILABLE"}
 	}
+	region, err := a.engineRegion()
+	if err != nil {
+		return nil, err
+	}
+	refSelection := ""
+	if len(refs) > 0 {
+		refSelection = refs[0]
+	}
+	if _, err := a.selectEngine(template, refSelection, region); err != nil {
+		return nil, err
+	}
 	op.beginStage(analyticsStageLocalValidate)
 	if len(refs) > 0 {
 		if err := validateGitRef(refs[0]); err != nil {
@@ -446,6 +480,11 @@ func (a *App) initProject(name, targetDir string, template quickstartTemplate, e
 		"scenario":               template.Scenario,
 		"requiredFeatures":       append([]string{}, template.RequiredFeatures...),
 		"title":                  template.Title,
+	}
+	if engine, ok := quickstartResult["engineSelection"]; ok {
+		result["engineSelection"] = engine
+		result["engineVersion"] = quickstartResult["engineVersion"]
+		result["ref"] = quickstartResult["ref"]
 	}
 	if dependencies, ok := quickstartResult["dependencies"]; ok {
 		result["dependencies"] = dependencies

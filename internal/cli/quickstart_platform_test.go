@@ -185,7 +185,7 @@ func TestCLIPlatformRefSelectionAndRTCDefault(t *testing.T) {
 	for _, ref := range []string{"v2", "v3"} {
 		result := runCLI(t, []string{"quickstart", "create", ref, "--template", "go", "--scenario", "platform", "--ref", ref, "--template-only", "--json"}, cliRunOptions{env: env, workdir: root})
 		if ref == "v2" {
-			if result.exitCode == 0 || !strings.Contains(result.stdout, "--ref v3") {
+			if result.exitCode == 0 || !strings.Contains(result.stdout, "ENGINE_VERSION_UNSUPPORTED") {
 				t.Fatal(result.stdout, result.stderr)
 			}
 		} else {

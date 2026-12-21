@@ -1374,3 +1374,47 @@ History failures use the standard codes: authentication exits 3; API failures
 exit 1 with `CONVOAI_API_ERROR` and HTTP status (403 access/data-policy denial,
 404 missing/inaccessible session, 409 not running). No raw error body is emitted.
 `--dry-run` is offline and saved agent UUIDs are rejected as session identifiers.
+
+## Conversational AI engine selection
+
+`--engine-version 2|3` is a per-operation override; `AGORA_ENGINE_VERSION` is the
+headless equivalent. `agora config update --engine-version auto|2|3` sets the
+new-global-app default. Explicit flags take precedence over the environment;
+explicit maintained `--ref v2`/`--ref v3` also select a version and conflicting
+flags fail. Otherwise the persisted default applies, then the regional default.
+CN always defaults to V2 regardless of a saved global preference. Explicit V3
+or Platform in a CN context fails before V3 requests; no geolocation is used.
+
+New V3 quickstarts clone `main`; V2 clones `v2` in the same repository. Until V3
+lands on main, use `--ref v3` explicitly. Custom refs remain supported; their
+compatibility is the caller's responsibility. The selector does not rewrite
+SDK dependencies or provider configuration. It does not apply to RTC video-call
+or version-unaware recipes. Existing recipe behavior is retained when no selector
+is supplied.
+
+On the first global interactive `init` with no version/ref/default, Enter selects
+V3; V2 is available. A successful defaulted global init remembers the selection
+in CLI config. Non-interactive init never prompts and remembers its resolved
+default after success. One-off flags/env/ref choices do not change that default.
+Platform is inherently V3 and does not show a V2 choice. CN shows no version prompt.
+
+Successful Conversational AI `init`/`quickstart create` results include
+`engineVersion`, `ref`, and `engineSelection` with `engineVersion`, `ref`, `region`,
+`scope`, `message`, `v2Command`, and `defaultCommand`. `v2Command` includes the selected template. The existing NDJSON
+progress stream includes `engine:selected` before cloning so failures after
+selection retain context. Parse JSON line by line; the terminal envelope stays
+last. No prose is injected into JSON stdout. Pretty output includes the selected
+version and V2 escape command in next steps; existing quiet behavior is preserved.
+
+New scaffolds record local application metadata in `.agora/engine.json`, including
+template-only clones. This is not a remote project property. Env writes preserve
+that version and reject conflicting overrides. Old workspaces without metadata
+are not inferred from SDK dependencies or migrated; their env-write result uses
+an empty `engineVersion`. Direct API commands remain V3-only and honor explicit
+selection, local workspace metadata and saved preferences. Explicit resource
+selection avoids inheriting another app's metadata. Offline `convoai schema`
+remains inspectable independently of the selected engine.
+
+MCP `agora.init`, `agora.quickstart.create` and `agora.quickstart.env_write` accept
+an optional string `engineVersion` with the same checks. Per-call choices do not
+leak to later MCP calls. MCP never prompts or saves an interactive preference.

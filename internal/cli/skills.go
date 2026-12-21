@@ -43,7 +43,7 @@ func skillsCatalog() []skill {
 				"Configure server-only AGORA_CUSTOMER_ID and AGORA_CUSTOMER_SECRET if envStatus is credentials-required.",
 				"Run the returned nextSteps from the platform/ directory; do not use root RTC env files.",
 			},
-			NextSteps: []string{"Use agora convoai schema --json for the pinned V3 contract; validate request files with --dry-run before deployment.", "Keep saved agent_id separate from the active agent_session_id."},
+			NextSteps: []string{"Use agora convoai schema --json for the pinned V3 contract; validate request files with --dry-run before deployment.", "Keep saved agent_id separate from the active agent_session_id.", "Platform requires global V3; use --engine-version 3 explicitly when the saved default is V2."},
 			DocsURL:   "https://agoraio.github.io/cli/convoai-v3.html",
 		},
 		{
@@ -77,6 +77,7 @@ func skillsCatalog() []skill {
 			NextSteps: []string{
 				"Open http://localhost:3000 to verify the app boots.",
 				"Run agora project doctor --feature convoai --deep --json to validate project and quickstart readiness.",
+				"Read engineSelection in setup JSON. New global apps default to V3/main; CN uses V2/v2. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
 			},
 		},
 		{
@@ -93,6 +94,7 @@ func skillsCatalog() []skill {
 			NextSteps: []string{
 				"Configure your model provider keys in server/.env (already created with Agora App ID + Certificate).",
 				"Run agora project doctor --feature convoai --json before going live.",
+				"Read engineSelection in setup JSON. New global apps default to V3/main; CN uses V2/v2. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
 			},
 		},
 		{
@@ -109,6 +111,7 @@ func skillsCatalog() []skill {
 			NextSteps: []string{
 				"Configure your model provider keys in server/.env (already created with Agora App ID + Certificate).",
 				"Run agora project doctor --feature convoai --json before going live.",
+				"Read engineSelection in setup JSON. New global apps default to V3/main; CN uses V2/v2. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
 			},
 		},
 		{

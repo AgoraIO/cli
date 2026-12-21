@@ -13,6 +13,7 @@ This page lists every enumerable command and its local flags. For long descripti
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--debug` | `bool` | — | echo structured logs to stderr (equivalent to AGORA_DEBUG=1); does not change exit codes or JSON envelopes |
+| `--engine-version` | `string` | — | Conversational AI engine for this operation: 2 or 3; does not migrate existing apps |
 | `--json` | `bool` | — | shortcut for --output json |
 | `--no-color` | `bool` | — | disable ANSI color in pretty output |
 | `--output` | `string` | — | output mode for command results: pretty or json |
@@ -85,6 +86,7 @@ Update persisted CLI defaults
 |------|------|---------|-------------|
 | `--browser-auto-open` | `bool` | — | persist browser auto-open preference; use --browser-auto-open=false to disable |
 | `--debug` | `bool` | — | persist the --debug preference (echo structured logs to stderr); use --debug=false to disable |
+| `--engine-version` | `string` | `auto` | default for new global quickstarts: auto, 2 or 3; CN always defaults to 2; existing apps unchanged |
 | `--log-level` | `string` | `info` | persist default log level |
 | `--output` | `output` | `pretty` | persist default output mode (pretty or json) |
 | `--telemetry-enabled` | `bool` | — | persist telemetry preference; use --telemetry-enabled=false to disable |

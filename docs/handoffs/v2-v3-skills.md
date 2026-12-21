@@ -1,0 +1,24 @@
+# Prompt: update Agora skills for dual-version CLI onboarding
+
+Update our Agora developer and AI coding-agent skills for the agreed V2/V3 CLI onboarding model. Inspect CLI PR AgoraIO/cli#101 and its current help/automation contract before publishing commands: the selector is being implemented on that PR, not yet a published CLI feature. Gate instructions on the installed CLI's actual capabilities; do not tell users an old binary supports new flags.
+
+Product decisions:
+- One current CLI supports both onboarding paths. V3 is recommended for new global apps. V2 is maintained legacy until an explicit sunset decision; do not invent a sunset date.
+- Region comes from Console login/project context, not IP geolocation. New CN apps automatically use V2; global apps default to V3. CN cannot use V3 Platform/API management today.
+- Engine version belongs to a local app, not a remote Agora project. The same Agora project can be used by V2 and V3 applications. Do not infer the engine version from an App ID, project name, or arbitrary SDK dependency.
+- First eligible interactive global init offers V3 by default (Enter accepts) or V2. After successful defaulted init the CLI remembers the global choice. It does not ask on every init. CN does not receive an unsupported V3 choice.
+- Non-interactive/JSON/MCP workflows never prompt. The new-app regional/saved default applies unless explicitly overridden. One-off overrides must not change the saved default.
+
+CLI interface in the feature branch:
+- `agora init my-agent --template nextjs --engine-version 3 --project <project> --json`
+- `agora init legacy-agent --template nextjs --engine-version 2 --project <project> --json`
+- `AGORA_ENGINE_VERSION=2` is the environment override. Flag takes precedence.
+- `agora config update --engine-version 2|3|auto` changes defaults for future global scaffolds; it never migrates an app. Write executable examples with one value, not the literal pipe expression.
+- V3 clones main; V2 clones v2 in the same official repository. Until the V3 main merge lands, use the explicit transitional `--ref v3`. The scenario (voice-agent versus platform) is separate from the engine version. Platform requires V3.
+- New scaffolds record `.agora/engine.json`. Existing recorded apps keep their version; existing unrecorded apps are not guessed or upgraded. Env writes do not migrate SDKs or source code.
+- Direct `agora convoai` commands are V3-only. V2 retains existing auth/project/configuration/quickstart workflows, not direct V2 REST management.
+- Recipe version selection is not implemented. Do not apply template version flags to recipes or claim a recipe is V2/V3 without published metadata.
+
+For automation, parse the documented NDJSON progress stream and terminal JSON envelope; never parse pretty output. Successful setup includes engineVersion, ref, and engineSelection with selected region, scope, message, v2Command and defaultCommand. `engine:selected` progress retains selection/recovery context if a later step fails. Preserve exit codes and structured ENGINE_VERSION_INVALID, ENGINE_VERSION_CONFLICT and ENGINE_VERSION_UNSUPPORTED errors. Never silently retry a V3 operation against V2 or another region. MCP init/quickstart create/env-write accept a per-call engineVersion string; verify tool metadata before use.
+
+Keep customer secrets server-side, preserve existing credential conventions, and do not describe switching flags as migration. Link the separate migration-tool follow-up (#102). Deliver updated skills/examples, tests or walkthrough evidence for global defaults, explicit V2, CN defaults and unversioned legacy apps, plus remaining dependencies on the CLI release. Public docs are live with corrections in progress; skills may land afterward. Do not publish or invent compatibility claims ahead of implementation.

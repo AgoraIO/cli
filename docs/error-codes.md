@@ -32,6 +32,14 @@ This catalog is the source of truth for stable codes. CI runs `make snapshot-err
 | `PROJECT_NOT_READY` | 1 | `project doctor` could not surface a more specific issue. | Re-run `project doctor` for details. |
 | `PROJECT_TEMPLATE_UNKNOWN` | 1 | `project create --template` is not a known project scenario preset. | Use `video-call` or `voice-agent`; inspect `agora introspect --json` for the current catalog. |
 
+### Engine selection
+
+| Code | Exit | Meaning | Recovery |
+|------|------|---------|----------|
+| `ENGINE_VERSION_INVALID` | 1 | Invalid version or local engine metadata. | Use 2 or 3; persisted defaults also accept auto. Restore invalid metadata without assuming that editing it migrates code. |
+| `ENGINE_VERSION_CONFLICT` | 1 | Ref, workspace or scenario conflicts with the requested version. | Preserve the recorded app version or create a separate scaffold with the desired version. |
+| `ENGINE_VERSION_UNSUPPORTED` | 1 | Version unavailable for this region, scenario or command. | CN and V2 use voice-agent quickstarts; Platform/API management requires global V3. Recipes currently do not support this selector. |
+
 ### Quickstart / init
 
 | Code | Exit | Meaning | Recovery |

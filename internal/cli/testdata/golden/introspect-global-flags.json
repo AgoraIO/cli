@@ -5,6 +5,11 @@
     "usage": "echo structured logs to stderr (equivalent to AGORA_DEBUG=1); does not change exit codes or JSON envelopes"
   },
   {
+    "name": "engine-version",
+    "type": "string",
+    "usage": "Conversational AI engine for this operation: 2 or 3; does not migrate existing apps"
+  },
+  {
     "name": "json",
     "type": "bool",
     "usage": "shortcut for --output json"

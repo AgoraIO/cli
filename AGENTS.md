@@ -300,3 +300,9 @@ and keeps root RTC files intact. Validate markers and reject symlink escapes
 before writing server-only customer credentials. Do not require an App
 Certificate or provision RTC/RTM for Platform. Keep voice-agent the default;
 `--template-only` must not resolve projects or write env files.
+
+Engine version is local application metadata, not a remote Agora project field.
+New global quickstarts use V3/main; CN uses V2/v2. Respect explicit overrides and
+`.agora/engine.json`; never infer legacy app versions or migrate code during env
+writes. Recipes retain their existing behavior and do not yet accept version
+selection. Maintain JSON-only stdout and the engineSelection guidance fields.

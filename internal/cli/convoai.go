@@ -148,6 +148,9 @@ var convoAIAppIDPattern = regexp.MustCompile(`^[a-fA-F0-9]{32}$`)
 var convoAISessionIDPattern = regexp.MustCompile(`^[a-z0-9]{32}$`)
 
 func (a *App) runConvoAIOperation(cmd *cobra.Command, op convoAIOperation, options convoAIOptions, values map[string]string) (any, error) {
+	if err := a.requireV3Engine(options); err != nil {
+		return nil, err
+	}
 	var body any
 	if op.RequestBody != nil && (op.RequestBody.Required || options.File != "") {
 		var err error
@@ -245,6 +248,9 @@ func (a *App) runConvoAIOperation(cmd *cobra.Command, op convoAIOperation, optio
 		target, err := a.resolveProjectTarget(options.Project)
 		if err != nil {
 			return nil, err
+		}
+		if target.region == regionCN {
+			return nil, engineCNError()
 		}
 		appID = target.project.AppID
 		if !convoAIAppIDPattern.MatchString(appID) {

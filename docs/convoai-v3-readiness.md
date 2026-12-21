@@ -131,7 +131,11 @@ Implementation details:
 
 ## 4. Breaking changes and migration requirements
 
-No existing CLI command or exit-code contract is intentionally broken. Additions
+Existing commands and exit-code contracts remain available. New global Conversational
+AI scaffolds now select V3/main explicitly; `--engine-version 2` selects maintained
+V2/v2. Existing apps are not upgraded. This new-scaffold default change requires
+V3 to land on upstream main before release (use explicit `--ref v3` during transition).
+Additions
 include `convoai`, `platform`, `appDir`/dependency metadata and `init --ref`.
 Existing consumers must continue tolerating additive JSON fields.
 
@@ -321,3 +325,29 @@ and final revision checks before public GA. Global schema alignment is resolved.
 - Migration integration is now P2 (#102), after the V3 updates. If direct API
   management retains unresolved release blockers, revisit shipping that surface
   separately from onboarding/quickstart updates. Do not waive live acceptance.
+
+## Dual-version onboarding update
+
+The CLI now has per-command/environment engine selection, a remembered global
+new-app preference, CN V2 defaults, local `.agora/engine.json` metadata, and JSON
+recovery guidance. First eligible interactive global init defaults to V3; later
+runs use the remembered selection. Existing unversioned apps are not inferred
+from SDK versions or migrated. Platform/direct API commands require global V3.
+Recipes retain their previous workflow; their version-aware catalog integration
+is not implemented. CLI help and automation guidance document these boundaries.
+
+This changes the default branch for new global Conversational AI scaffolds to
+main (V3), with v2 as the maintained legacy branch. Upstream main must be updated
+before releasing these defaults. Engineering must verify V2 branch SDK pins and
+CN runtime/provider support; the CLI selector itself does not establish those
+upstream capabilities. See [skills handoff](handoffs/v2-v3-skills.md) and
+[quickstart handoff](handoffs/v2-v3-quickstarts.md).
+
+Earlier live acceptance applies to fa3814e. New selector tests use local fixtures;
+rerun acceptance impacted by any future API changes rather than claiming the old
+live evidence covers a changed API implementation.
+
+Dual-version local validation passed with Go 1.26.12: `go test -count=1 ./...`,
+`PATH=/private/tmp/agora-v3-tools:$PATH LINT_GO_STRICT=1 make lint`,
+`go vet ./...`, and `make build`. These selector tests use local fixtures, not
+new live service calls. Check hosted CI for this revision before merge.

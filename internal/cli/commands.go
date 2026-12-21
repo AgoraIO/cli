@@ -82,6 +82,7 @@ Use "agora --help --all --json" for a machine-readable command tree (agent tooli
 		SuggestionsMinimumDistance: 2,
 	}
 	root.Version = formattedVersion()
+	root.PersistentFlags().StringVar(&a.rootEngineVersion, "engine-version", "", "Conversational AI engine for this operation: 2 or 3; does not migrate existing apps")
 	root.PersistentFlags().StringVar(&a.rootOutput, "output", "", "output mode for command results: pretty or json")
 	root.PersistentFlags().BoolVar(&a.rootJSON, "json", false, "shortcut for --output json")
 	root.PersistentFlags().BoolVar(&a.rootPrettyJSON, "pretty", false, "pretty-print JSON output when used with --json")
@@ -500,6 +501,7 @@ func (a *App) buildConfigCommand() *cobra.Command {
 	var cfg appConfig
 	cfg = a.cfg
 	var telemetryEnabled, browserAutoOpen, debug bool
+	var engineDefault string
 	update := &cobra.Command{
 		Use:   "update",
 		Short: "Update persisted CLI defaults",
@@ -511,6 +513,12 @@ func (a *App) buildConfigCommand() *cobra.Command {
 `),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			next := a.cfg
+			if cmd.Flags().Changed("engine-version") {
+				if engineDefault != "auto" && !engineVersionValid(engineDefault) {
+					return &cliError{Code: "ENGINE_VERSION_INVALID", Message: "Persisted engine version must be auto, 2 or 3."}
+				}
+				next.EngineVersion = engineDefault
+			}
 			if cmd.Flags().Changed("telemetry-enabled") {
 				next.TelemetryEnabled = telemetryEnabled
 			}
@@ -541,6 +549,7 @@ func (a *App) buildConfigCommand() *cobra.Command {
 			return renderResult(cmd, "config update", next)
 		},
 	}
+	update.Flags().StringVar(&engineDefault, "engine-version", "auto", "default for new global quickstarts: auto, 2 or 3; CN always defaults to 2; existing apps unchanged")
 	update.Flags().BoolVar(&telemetryEnabled, "telemetry-enabled", false, "persist telemetry preference; use --telemetry-enabled=false to disable")
 	update.Flags().BoolVar(&browserAutoOpen, "browser-auto-open", false, "persist browser auto-open preference; use --browser-auto-open=false to disable")
 	update.Flags().StringVar(&cfg.LogLevel, "log-level", cfg.LogLevel, "persist default log level")
