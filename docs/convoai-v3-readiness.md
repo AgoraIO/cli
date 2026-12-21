@@ -12,8 +12,12 @@ adds the nested Platform quickstart scenario for Go, Python and Next.js.
 Existing CLI workflows remain available. The native binary remains standalone.
 
 **Prepared for engineering review and release-candidate validation, not approved
-for GA.** Live authenticated lifecycle acceptance remains outstanding. Migration tooling
-is a P2 follow-up after the V3 updates, per product direction (#102). SDK/quickstart alignment and distribution work also need completion.
+for GA.** Core authenticated agent/session lifecycle, PSTN controls and agent-requested
+hang-up, and browser RTC audio have passed against the global service. Remaining
+acceptance cases are tracked in #103 below. Global contract alignment is resolved
+(#105). Engineering has approved the SDKs, per the product owner; upstream merges,
+publication and final quickstart acceptance remain separate dependencies. Migration
+is a P2 follow-up (#102), not an independent release blocker.
 No production resources were changed, no packages or tags were published, and
 changes are on PR #101; no release was published.
 
@@ -35,7 +39,8 @@ changes are on PR #101; no release was published.
 - [x] Run full tests, lint, vet, native build and six-target release compilation.
 - [x] Record upstream discrepancies, acceptance gaps and release recommendation.
 - [ ] Integrate the approved engineering migration utility when supplied.
-- [ ] Run live authenticated lifecycle acceptance in a designated test project.
+- [x] Run core authenticated lifecycle, PSTN and browser audio acceptance in Testing.
+- [ ] Complete the remaining live acceptance matrix in #103.
 
 ### Existing API dependencies
 
@@ -71,7 +76,7 @@ The supplied contract specifies the global GA origin, `/v1/projects`,
 HTTP 201 session creation, lowercase session statuses, realtime pipelines, and
 `:stop`, `:speak`, `:inject`, `:interrupt`. The initially inspected SDK
 implementations retained older preview defaults and `/sessions/{id}/stop`; the
-TypeScript session-start type still has `STARTING | RUNNING`. The current SDK alignment branches now match the pinned Fern contract; the release branches now match as well.
+TypeScript session-start type initially had `STARTING | RUNNING`. The current SDK alignment branches now match the pinned Fern contract; the release branches now match as well.
 
 ## 3. Changes implemented and feature parity
 
@@ -94,9 +99,9 @@ not live service certification.
 | REST authentication | Console OAuth only | Basic or ConvoAI token | Environment-only credentials; separate from Console login | Implemented |
 | Concurrency/idempotency | No Engine behavior | ETags and session idempotency keys | Header flags; no automatic mutation retries | Implemented |
 | Pagination | No Engine behavior | Cursor pages | One page per command, explicit `--cursor` | Implemented |
-| Debugging | Project/install doctor | Session status/failure and request ID | Session retrieval, HTTP status/request IDs, safe errors | Implemented; no live audio validation |
+| Debugging | Project/install doctor | Session status/failure and request ID | Session retrieval, HTTP status/request IDs, safe errors | Implemented; PSTN controls and browser audio smoke passed |
 | Webhook event schemas | Existing project webhook controls | Separate notifications contract; no receiver endpoint in this contract | Offline schema inspection; existing webhook controls preserved | Optional local receiver/viewer deferred |
-| V3 Platform scaffolding | Root RTC apps only | Nested upstream apps | Go/Python/Next.js `--scenario platform`, `init --ref` | Implemented; upstream GA pins pending |
+| V3 Platform scaffolding | Root RTC apps only | Nested upstream apps | Go/Python/Next.js `--scenario platform`, `init --ref` | Implemented; upstream merge/publication and final app acceptance pending |
 | Existing RTC/Android/recipes | Supported | Separate application workflows | Defaults and layouts preserved | Existing behavior retained and tested |
 | Legacy configuration migration | None | Engineering conversion utility | Clear unavailable error; converted files can be validated | P2 follow-up; awaiting engineering utility |
 | AI coding-agent discovery | Introspection and MCP | N/A | New CLI tree, inherited flags, JSON and completions; Platform/ref through existing MCP tools | Implemented |
@@ -147,7 +152,9 @@ validate its output before deployment.
 ## 5. Test results and executed commands
 
 Validation ran on macOS arm64. Linux/Windows entries below are cross-compilation,
-not runtime tests. The complete tests use local HTTP mocks and local Git fixtures.
+not runtime tests. The automated tests use local HTTP mocks and local Git fixtures. Hosted CI also
+passed runtime tests on Linux, macOS and Windows at fa3814e; the live service
+evidence is recorded separately below.
 
 | Command/check | Result |
 | --- | --- |
@@ -203,23 +210,56 @@ AGORA_HOME=/private/tmp/agora-v3-smoke-home-<template> DO_NOT_TRACK=1 \
 
 All three passed on the final binary, including absolute quoted launch paths and
 app-local dependency probes. They preserved the root RTC checkout, selected the nested Platform
-app, and returned the expected install/launch commands. No dependencies were
-installed in these apps and no app server, phone call or agent session was started.
+app, and returned the expected install/launch commands. These clone-only checks installed no app dependencies and started no app servers
+or sessions. Subsequent live tests are described below.
 
-**Live Platform lifecycle: not run.** `AGORA_APP_ID`, both REST customer variables,
-`AGORA_CONVOAI_TOKEN`, and a test endpoint were unset. Mock HTTP validation is not
-live integration evidence. No production resource was created or changed.
+### Authenticated global-service acceptance (December 21)
+
+Tested the CLI built from `fa3814e` against the designated Testing project, with
+App ID verified through Console before mutations. These are real API requests.
+
+- Both customer ID/secret Basic auth and App ID/certificate-derived token auth
+  passed agent, session and number lists. The test helper used Agora's Go token
+  builder v1.5.0; native token generation is not a CLI feature.
+- Saved-agent create/get/conditional update/delete passed, including clearing
+  greeting and verifying deletion. Saved and ephemeral RTC session start/get,
+  speak/interrupt/stop passed and cleanup confirmed terminal states.
+- PSTN testing created and removed temporary number registrations and a saved
+  agent. Saved-agent update and live session update passed. The recipient confirmed
+  audible speak, interruption, the updated phrase, and agent-controlled hang-up.
+  The longer call ended around 100 seconds without CLI stop, below its call limit.
+- Background Google Chrome joined RTC, published synthetic microphone input and
+  received non-silent agent audio (maximum remote bitrate 32,160; level 0.763).
+  No browser errors were reported. This was a minimal RTC harness, not full
+  quickstart UI acceptance or proof of semantic speech recognition. Its aggregate
+  received-byte counter stayed zero and is not used as evidence.
+- Retention `none` correctly denied history reads with 403. A successful history
+  read remains untested. Browser cleanup stop returned 409 after the session had
+  ended; subsequent get confirmed a terminal state. Chrome and the harness closed.
+- All test-created phone registrations and saved agents were deleted; sessions
+  were verified terminal. No credentials or conversation recordings were attached.
+
+Sanitized evidence and request IDs:
+[core lifecycle](https://github.com/AgoraIO/cli/issues/103#issuecomment-7922125225),
+[PSTN and browser](https://github.com/AgoraIO/cli/issues/103#issuecomment-7923081181).
+
+Remaining live cases: filtered session lists; inject; successful history with an
+approved retention policy and synthetic content; invalid/expired authentication;
+idempotency replay; stale-ETag conflicts; secret operations; and campaign lifecycle.
+For campaigns, agree on a safe test arrangement before any campaign can dial.
+Do not close #103 without evidence or explicit, documented scope decisions for
+untested capabilities. Mock coverage is not a substitute for live acceptance.
 
 ## 7. Outstanding issues and upstream dependencies
 
 | Priority | Affected command/workflow | Expected behavior | Actual behavior | Recommended resolution |
 | --- | --- | --- | --- | --- |
 | **P2** | `convoai migrate` | Reuse engineering conversion, preserve originals and validate output, with dry run where supported | No supported utility/interface located; command reports unavailable and changes nothing | Engineering supplies repository, version and invocation/library contract. Integrate it with fixture-based legacy migration tests after the V3 updates; not a release gate by itself. |
-| **P0** | All authenticated lifecycle commands, especially session start/update/actions/stop | Verified lifecycle on approved GA test gateway/project | Only mocks/schema checks; no credentials or designated environment | Supply a disposable test project and approved test endpoint. Validate saved/ephemeral lifecycle, auth failures, redaction and cleanup; capture request IDs. Do not use production. |
-| **P1** | `init` / `quickstart create --scenario platform` runtime | Upstream V3 apps run against the same GA contract | Initial quickstart audit found preview pins/defaults; final app runtime acceptance has not run | SDK alignment specs now match; quickstart owners still need final pins and app acceptance; merge V3 layouts into default branches and run app acceptance. Continue explicit `--ref v3` before merge. |
-| Resolved locally | `agent create/update`, `number update`, `convoai schema` | Match the latest engineering contract | Fern #72 pinned; nullable patches and 72-hour limits tested | Validate against the deployed GA service under #103. |
-| **P1** | npm install / release distribution | Release package contains runnable wrapper and publishing is enabled intentionally | Main lacks declared `bin/agora.js`; npm publishing is disabled | Land the existing npm work in PR #91, resolve integration conflicts, run its package install matrix and registry smoke checks before promoting the RC. Do not duplicate that implementation here. |
-| CI gate | Cross-platform CLI execution | Windows/Linux/macOS checks pass on final revision | All seven checks passed on 96904a1 | Rerun the matrix for this spec-sync commit. |
+| **P0** | Remaining live acceptance (#103) | Supported operations and failure behavior verified on GA | Core lifecycle, PSTN controls/hang-up and browser audio passed; remaining cases listed above | Complete the remaining matrix and verify cleanup, or obtain explicit release-scope decisions for untested capabilities. |
+| **P1** | Platform quickstart runtime (#104) | Final published SDKs and default branches work from clean setup | SDK engineering review approved per product owner; merge/publication and final app acceptance remain | Quickstart owners complete pins, merges and app tests; retain explicit branch selection until then. |
+| Resolved | Global schema contract (#105) | Match approved GA schema | SDK release snapshot matches Fern routes/schemas; global-only metadata; regression tests pass | No further global contract decision required. Japan is deferred; service acceptance remains #103. |
+| **P1** | npm distribution (#106) | Verified packaged V3 binary | Separate PR #91 has compatibility fixes and a passing complete 12-combination installation matrix on b9ac858; two duplicate PR jobs cancelled | Obtain final review/clean check status, integrate #91, then verify combined V3 packaging. Public registry smoke is a separately authorized release step. |
+| CI | Cross-platform CLI execution | Checks pass on the revision to merge | All seven checks passed on fa3814e | Documentation changes trigger fresh hosted checks; inspect their results before merge. |
 | **P2** | Homebrew distribution | Supported tap/formula tracks RC/GA policy | Main has only a draft formula; separate PR #92 owns this work | Complete Homebrew PR acceptance and distribution handoff independently. |
 | **P2** | Live logs/transcripts and MCP-only hosts | Optional streaming viewer and direct Platform MCP tools | Session state/request IDs and CLI commands are available; no new local webhook receiver or 36-tool MCP expansion | Add only after a supported event/retrieval contract and clear product requirement. |
 
@@ -232,18 +272,19 @@ MCP quickstart/init discovery includes Platform and init's ref parameter.
 
 External owners:
 
-- **API/docs:** reconcile the source issues in `convoai/SOURCE.md`; publish the
-  GA origins, 201 start response, lowercase status and colon actions. Add a stable
-  version/date to the specification and a canonical migration utility link.
-- **SDKs:** align Go/Python/TypeScript response types and session actions with the
-  supplied contract. Confirm any SDK-only auth restrictions against that contract.
+- **API/docs:** global contract discrepancies are resolved. Product owner reports
+  public docs are live, with additional corrections in progress (#110). Link the
+  remaining fixes and add the approved migration utility link when available.
+- **SDKs:** engineering review is approved per product owner. Complete merges and
+  publication; this does not replace review of CLI-specific behavior.
 - **Quickstarts:** update SDK pins and endpoint defaults, retain the nested layout
   and server-only `AGORA_CUSTOMER_ID`/`AGORA_CUSTOMER_SECRET`, then merge V3 refs.
 - **Agora skills/recipes:** teach the saved-agent/session distinction, file/stdin
   bodies, local dry-run limits and independent REST auth. Do not silently migrate
   existing RTC recipes or suggest copying credentials into frontend variables.
+  These updates are in progress; skills are expected to land last per product owner.
 - **Release owners:** reconcile npm/Homebrew PRs, run OS CI and authenticated
-  acceptance, and build with Go 1.26.12. No external messages were posted by this task.
+  acceptance, and build with Go 1.26.12. Evidence and handoffs are linked in GitHub issues.
 
 ## 9. Version and distribution recommendation
 
@@ -261,8 +302,8 @@ cosign, package publishing and registry installation are not claimed as validate
 
 The in-repository implementation is ready for review and controlled RC testing.
 It is **not GA-ready** until the P0 live-acceptance gate is met. Migration is a separate follow-up.
-Resolve the P1 SDK/quickstart, schema, npm and cross-platform checks before public
-GA. The existing unrelated work in the original checkout was preserved.
+Complete upstream publication/quickstart acceptance, npm distribution acceptance
+and final revision checks before public GA. Global schema alignment is resolved. The existing unrelated work in the original checkout was preserved.
 
 ## December 21 contract alignment and release scope
 
@@ -273,10 +314,10 @@ GA. The existing unrelated work in the original checkout was preserved.
 - Added the 36th operation, `session history`, plus nullable update, duration,
   realtime turn detection, header and live-parameter regression coverage.
 - Status filters and GA-only endpoint/retry guidance from reviewer feedback remain.
-- All seven hosted checks passed on 96904a1, including macOS. This update needs
-  its own full checks; previous results are not evidence for a new commit.
-- A credential-free HTTPS check verified the GA origin's certificate on December
-  21, but authenticated lifecycle acceptance has not run (#103).
+- All seven hosted checks passed on fa3814e, including macOS. Documentation-only
+  updates still require checking their own hosted results before merge.
+- Authenticated global-service lifecycle, PSTN controls/hang-up and browser audio
+  passed. The remaining acceptance cases are listed in section 6 and #103.
 - Migration integration is now P2 (#102), after the V3 updates. If direct API
   management retains unresolved release blockers, revisit shipping that surface
   separately from onboarding/quickstart updates. Do not waive live acceptance.
