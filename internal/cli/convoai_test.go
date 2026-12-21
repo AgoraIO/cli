@@ -254,3 +254,85 @@ func TestConvoAIErrorAndRedirectSafety(t *testing.T) {
 		})
 	}
 }
+
+func TestConvoAIRejectsPreviewBeforeAuthentication(t *testing.T) {
+	for _, endpoint := range []string{"https://preview.ai.agora.io", "https://PREVIEW.AI.AGORA.IO.:443/"} {
+		for _, useEnv := range []bool{false, true} {
+			env := map[string]string{"AGORA_HOME": t.TempDir(), "AGORA_CUSTOMER_ID": "", "AGORA_CUSTOMER_SECRET": "", "AGORA_CONVOAI_TOKEN": "", "AGORA_AGENTS_V3_BASE_URL": ""}
+			args := []string{"convoai", "agent", "list", "--json"}
+			if useEnv {
+				env["AGORA_AGENTS_V3_BASE_URL"] = endpoint
+			} else {
+				args = append(args, "--endpoint", endpoint)
+			}
+			result := runCLI(t, args, cliRunOptions{env: env})
+			if result.exitCode != 1 || !strings.Contains(result.stdout, "CONVOAI_INVALID_CONFIG") || !strings.Contains(result.stdout, "Preview is incompatible") {
+				t.Fatal(result.stdout, result.stderr)
+			}
+		}
+	}
+}
+
+func TestConvoAIUnexpectedStartResponseDoesNotRetry(t *testing.T) {
+	for _, status := range []int{http.StatusOK, http.StatusCreated} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			requests := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests++
+				if r.Header.Get("Idempotency-Key") != "original-attempt" {
+					t.Error("missing original idempotency key")
+				}
+				w.Header().Set("Agora-Request-Id", "reconcile-request")
+				w.WriteHeader(status)
+				_, _ = io.WriteString(w, `{"agent_session_id":"`+testPlatformSessionID+`","status":"RUNNING","create_ts":1,"detail":"DO_NOT_PRINT_SECRET"}`)
+			}))
+			defer server.Close()
+			result := runCLI(t, []string{"convoai", "session", "start", "--file", filepath.Join("..", "..", "examples", "convoai", "session.json"), "--idempotency-key", "original-attempt", "--json"}, cliRunOptions{env: map[string]string{"AGORA_HOME": t.TempDir(), "AGORA_APP_ID": testPlatformAppID, "AGORA_AGENTS_V3_BASE_URL": server.URL, "AGORA_CUSTOMER_ID": "", "AGORA_CUSTOMER_SECRET": "", "AGORA_CONVOAI_TOKEN": "TEST_TOKEN"}})
+			if requests != 1 || result.exitCode != 1 || !strings.Contains(result.stdout, "CONVOAI_INVALID_RESPONSE") || !strings.Contains(result.stdout, "never a new key") || !strings.Contains(result.stdout, "reconcile-request") || strings.Contains(result.stdout+result.stderr, "DO_NOT_PRINT_SECRET") {
+				t.Fatalf("requests=%d %s %s", requests, result.stdout, result.stderr)
+			}
+		})
+	}
+}
+
+func TestConvoAISessionStatusFilters(t *testing.T) {
+	for _, value := range []string{"running", "running,stopped", "bogus", "running,", "running,bogus"} {
+		t.Run(value, func(t *testing.T) {
+			valid := value == "running" || value == "running,stopped"
+			requests := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests++
+				values := r.URL.Query()["status"]
+				if len(values) != 1 || values[0] != value {
+					t.Errorf("unexpected query: %v", values)
+				}
+				_, _ = io.WriteString(w, `{"data":{"count":0,"list":[]},"has_more":false,"next_cursor":null}`)
+			}))
+			defer server.Close()
+			env := map[string]string{"AGORA_HOME": t.TempDir(), "AGORA_APP_ID": testPlatformAppID, "AGORA_AGENTS_V3_BASE_URL": server.URL, "AGORA_CUSTOMER_ID": "", "AGORA_CUSTOMER_SECRET": "", "AGORA_CONVOAI_TOKEN": "TEST_TOKEN"}
+			for _, dry := range []bool{true, false} {
+				args := []string{"convoai", "session", "list", "--status", value, "--json"}
+				if dry {
+					args = append(args, "--dry-run")
+				}
+				result := runCLI(t, args, cliRunOptions{env: env})
+				if (result.exitCode == 0) != valid {
+					t.Fatal(result.stdout, result.stderr)
+				}
+				if !valid && !strings.Contains(result.stdout, "CONVOAI_INVALID_CONFIG") {
+					t.Fatal(result.stdout)
+				}
+				if dry && requests != 0 {
+					t.Fatal("dry run made a request")
+				}
+			}
+			want := 0
+			if valid {
+				want = 1
+			}
+			if requests != want {
+				t.Fatalf("requests=%d want=%d", requests, want)
+			}
+		})
+	}
+}

@@ -264,3 +264,30 @@ The in-repository implementation is ready for review and controlled RC testing.
 It is **not GA-ready** until the P0 migration and live-acceptance gates are met.
 Resolve the P1 SDK/quickstart, schema, npm and cross-platform checks before public
 GA. The existing unrelated work in the original checkout was preserved.
+
+## December 21 review follow-up
+
+PR #101 and linked acceptance issues were reviewed for new feedback:
+
+- Fixed session `list --status` validation: single and comma-separated values are
+  validated as an array and sent as one comma-separated query parameter. Tests
+  cover dry runs, wire serialization, and invalid/empty entries (#103).
+- Documented GA-only endpoint compatibility, rejected the known incompatible
+  Preview host before authentication or requests, and strengthened uncertain
+  session-start recovery guidance. Tests assert that unexpected successful
+  responses are not retried or exposed as raw payloads.
+- A credential-free `curl --head --max-time 20 https://agents.api.agora.io`
+  completed TLS verification and returned HTTP 404 at the root on December 21.
+  This supersedes the December 18 TLS failure for this observation only; no
+  authenticated lifecycle or telephony acceptance was performed.
+- **P1, contract decision required (#105):** session duration limits differ
+  between the pinned CLI contract (one hour) and the reviewed Docs candidate
+  (72 hours). Pipeline nullability and clearing variable options/inbound routing
+  also conflict across schemas or prose. Keep the pinned contract until the API
+  owner approves a replacement; do not silently infer service behavior.
+- **P1, external owners (#104, #110):** quickstart SDK pins and form field mappings,
+  tutorial/package compatibility, and nested telephony duration units still need
+  upstream acceptance. Preview test results do not substitute for GA validation.
+
+Migration integration (#102) and authenticated GA lifecycle acceptance (#103)
+remain P0 release gates. These changes do not certify GA readiness.

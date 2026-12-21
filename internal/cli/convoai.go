@@ -28,7 +28,7 @@ func (a *App) buildConvoAICommand() *cobra.Command {
 		Long: "Manage saved agents and active sessions using the V3 Platform API. Agent IDs identify saved configurations; agent_session_id identifies a running session. Use --file for JSON request bodies and --dry-run to validate without network access. REST credentials are separate from Console login."}
 	root.PersistentFlags().StringVar(&options.AppID, "app-id", "", "Agora App ID; alternatively AGORA_APP_ID or --project")
 	root.PersistentFlags().StringVar(&options.Project, "project", "", "resolve a Console project name or ID using the existing project context")
-	root.PersistentFlags().StringVar(&options.Endpoint, "endpoint", "", "API origin; defaults to https://agents.api.agora.io (Japan: https://jp.agents.api.agora.io)")
+	root.PersistentFlags().StringVar(&options.Endpoint, "endpoint", "", "GA-compatible API origin only; Preview is unsupported. Default: https://agents.api.agora.io (Japan: https://jp.agents.api.agora.io)")
 	contract, err := convoAIContractOnce()
 	if err != nil {
 		root.RunE = func(*cobra.Command, []string) error { return err }
@@ -174,12 +174,21 @@ func (a *App) runConvoAIOperation(cmd *cobra.Command, op convoAIOperation, optio
 			continue
 		}
 		var typed any = value
-		if p.Schema["type"] == "integer" {
+		switch p.Schema["type"] {
+		case "integer":
 			n, err := strconv.ParseInt(value, 10, 64)
 			if err != nil {
 				return nil, convoAIInvalid("--" + convoAIFlag(p.Name) + " must be an integer.")
 			}
 			typed = n
+		case "array":
+			// The pinned query arrays use form serialization with explode=false.
+			items := strings.Split(value, ",")
+			array := make([]any, len(items))
+			for i, item := range items {
+				array[i] = item
+			}
+			typed = array
 		}
 		// The source's Idempotency-Key regex is double-escaped. Enforce its
 		// documented printable ASCII contract explicitly instead (see SOURCE.md).
@@ -308,6 +317,9 @@ func convoAIEndpoint(explicit string, env map[string]string) (string, error) {
 	if err != nil || u.Host == "" || u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(endpoint, "#") {
 		return "", convoAIInvalid("Endpoint must be an HTTPS origin without credentials, path, query or fragment.")
 	}
+	if strings.EqualFold(strings.TrimSuffix(u.Hostname(), "."), "preview.ai.agora.io") {
+		return "", convoAIInvalid("Preview is incompatible with the pinned GA API contract. Use a verified GA-compatible origin; adding /conversational-ai does not resolve the response and action-route differences.")
+	}
 	ip := net.ParseIP(u.Hostname())
 	if u.Scheme != "https" && !(u.Scheme == "http" && ip != nil && ip.IsLoopback()) {
 		return "", convoAIInvalid("Endpoint requires HTTPS; HTTP is allowed only for loopback tests.")
@@ -346,7 +358,7 @@ func convoAISafeRequestID(value string) string {
 	return value
 }
 func convoAIResponseError(status int, id string) error {
-	return &cliError{Code: "CONVOAI_INVALID_RESPONSE", HTTPStatus: status, RequestID: id, Message: "Platform returned a response that does not match the pinned API contract. The request may have succeeded; inspect the resource before retrying and report the request ID. Response contents are omitted to protect secrets."}
+	return &cliError{Code: "CONVOAI_INVALID_RESPONSE", HTTPStatus: status, RequestID: id, Message: "Platform returned a response that does not match the pinned API contract. The request may have succeeded; inspect the resource before retrying and report the request ID. For session starts, use session list/get to reconcile the outcome; if retrying, reuse the original idempotency key and identical request, never a new key. Preview is unsupported. Response contents are omitted to protect secrets."}
 }
 func convoAIHTTPError(status int, id string) error {
 	code, message := "CONVOAI_API_ERROR", "Platform rejected the request. Check the pinned API schema and contact support with the request ID."

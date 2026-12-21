@@ -33,6 +33,30 @@ model name or Console region. Only origins are accepted, without paths or query
 strings. HTTPS is required except for loopback mock servers. Redirects are not
 followed with credentials.
 
+`--endpoint` selects a GA-compatible origin, not an API compatibility mode.
+Preview (`preview.ai.agora.io`) is unsupported and rejected before authentication
+or network access. Preview differs in its `/conversational-ai` prefix, session
+creation status, status casing, and action routes. Adding a prefix through a
+proxy is insufficient and can cause a successful session start to be reported
+as a contract error. The CLI retains the pinned GA contract rather than treating
+Preview responses as GA validation.
+
+If a mutation returns `CONVOAI_INVALID_RESPONSE` or `CONVOAI_CONNECTION_FAILED`,
+it may already have succeeded. Do not automatically repeat it. Reconcile session
+starts using `session list` and `session get` on a verified compatible service;
+if retrying, reuse the original idempotency key and identical request. A new key
+can create a second session. If responses cannot be read, ask the service owner
+to reconcile using the request ID before retrying. Raw invalid response bodies
+are withheld because they may contain credentials.
+
+The December 18 reviewer test reported a TLS hostname mismatch on the GA origin.
+A December 21 credential-free HTTPS check passed certificate verification and
+returned HTTP 404 at the root. Authenticated API lifecycle acceptance remains
+a release blocker ([#103](https://github.com/AgoraIO/cli/issues/103)). Keep TLS certificate verification enabled.
+Do not work around certificate failures by disabling verification or substituting
+Preview. An alternate origin must be confirmed by the gateway owner to implement
+the pinned GA contract.
+
 ## Save and run an agent
 
 Start with `examples/convoai/agent.json`, which uses the managed default pipeline:

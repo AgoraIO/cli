@@ -15,6 +15,10 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+### Fixed
+
+- Validate single and comma-separated session status filters as arrays; clarify GA-only endpoints, reject the incompatible Preview host before requests, and document safe recovery after uncertain session starts. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
 ### Added
 
 - Add `agora convoai` with the 35 operations in the engineering V3 Platform contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors.
