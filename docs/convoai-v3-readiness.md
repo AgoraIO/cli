@@ -291,3 +291,13 @@ PR #101 and linked acceptance issues were reviewed for new feedback:
 
 Migration integration (#102) and authenticated GA lifecycle acceptance (#103)
 remain P0 release gates. These changes do not certify GA readiness.
+
+Subsequent engineering update: Fern PR #72 at
+`e7084832ec8d4fd9a15b75254bed09f495abf95c` contains a newer candidate with session
+history, 72-hour duration limits, and nullable update definitions. Its PR body
+still describes the older 35-operation scope; inspect the file at the commit.
+Docs PR #1761 is merged and #1762 carries further nullability alignment.
+The CLI has not yet imported this newer candidate. Engineering indicated a CLI
+specification update PR is in preparation; coordinate that change rather than
+introducing competing contract edits. Issue #105 remains open until the CLI
+pin, semantic validation, command discovery and regression tests are aligned.

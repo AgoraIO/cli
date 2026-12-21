@@ -138,14 +138,15 @@ func TestPlatformMissingAndEscapingLayout(t *testing.T) {
 }
 
 func TestCLIPlatformInitSkipsRTCProvisioning(t *testing.T) {
-	// This test covers provisioning, not detached telemetry delivery.
+	// Use Next.js so a Go runtime probe cannot start Go toolchain telemetry
+	// under the temporary XDG_CONFIG_HOME on Linux. Provisioning is template-independent.
 	t.Setenv("DO_NOT_TRACK", "1")
 	home, root := t.TempDir(), t.TempDir()
 	api := newFakeCLIBFF()
 	defer api.server.Close()
 	persistSessionForIntegration(t, home)
-	repo := createLocalGitRepo(t, platformFixture("go"))
-	result := runCLI(t, []string{"init", "platform-demo", "--template", "go", "--scenario", "platform", "--new-project", "--json"}, cliRunOptions{workdir: root, env: map[string]string{"AGORA_HOME": "", "XDG_CONFIG_HOME": home, "AGORA_API_BASE_URL": api.baseURL, "AGORA_QUICKSTART_GO_REPO_URL": repo}})
+	repo := createLocalGitRepo(t, platformFixture("nextjs"))
+	result := runCLI(t, []string{"init", "platform-demo", "--template", "nextjs", "--scenario", "platform", "--new-project", "--json"}, cliRunOptions{workdir: root, env: map[string]string{"AGORA_HOME": "", "XDG_CONFIG_HOME": home, "AGORA_API_BASE_URL": api.baseURL, "AGORA_QUICKSTART_NEXTJS_REPO_URL": repo}})
 	if result.exitCode != 0 || !strings.Contains(result.stdout, `"enabledFeatures":[]`) {
 		t.Fatal(result.stdout, result.stderr)
 	}
