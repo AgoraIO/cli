@@ -39,11 +39,11 @@ func skillsCatalog() []skill {
 			Tags:        []string{"platform", "convoai", "v3", "init"},
 			Steps: []string{
 				"agora login",
-				"agora init my-platform --template nextjs --scenario platform --ref main --project my-project --json",
+				"agora init my-platform --template nextjs --scenario platform --project my-project --json",
 				"Configure server-only AGORA_CUSTOMER_ID and AGORA_CUSTOMER_SECRET if envStatus is credentials-required.",
 				"Run the returned nextSteps from the platform/ directory; do not use root RTC env files.",
 			},
-			NextSteps: []string{"Use agora convoai schema --json for the pinned V3 contract; validate request files with --dry-run before deployment.", "Keep saved agent_id separate from the active agent_session_id.", "Platform requires global V3; use --engine-version 3 explicitly when the saved default is V2."},
+			NextSteps: []string{"Use agora convoai schema --json for the pinned V3 contract; validate request files with --dry-run before deployment.", "Keep saved agent_id separate from the active agent_session_id.", "Platform requires global V3 and selects it automatically, including when the saved default is V2."},
 			DocsURL:   "https://agoraio.github.io/cli/convoai-v3.html",
 		},
 		{

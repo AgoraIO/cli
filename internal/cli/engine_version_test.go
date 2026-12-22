@@ -24,11 +24,15 @@ func TestEngineSelectionDefaultsAndOverrides(t *testing.T) {
 		{name: "flag beats env", region: "global", env: "2", flag: "3", wantVersion: "3", wantRef: "main"},
 		{name: "saved preference", region: "global", pref: "2", wantVersion: "2", wantRef: "v2"},
 		{name: "explicit V2 ref", region: "global", pref: "3", ref: "v2", wantVersion: "2", wantRef: "v2"},
-		{name: "transition V3 branch", region: "global", ref: "v3", wantVersion: "3", wantRef: "v3"},
+		{name: "legacy V3 ref aliases main", region: "global", ref: "v3", wantVersion: "3", wantRef: "main"},
 		{name: "invalid", region: "global", flag: "4", fail: true},
 		{name: "CN explicit V3", region: "cn", flag: "3", fail: true},
 		{name: "CN V3 ref", region: "cn", ref: "v3", fail: true},
 		{name: "CN Platform", region: "cn", scenario: "platform", fail: true},
+		{name: "Platform ignores saved V2", region: "global", pref: "2", scenario: "platform", wantVersion: "3", wantRef: "main"},
+		{name: "Platform rejects env V2", region: "global", env: "2", scenario: "platform", fail: true},
+		{name: "Platform rejects V2 ref", region: "global", ref: "v2", scenario: "platform", fail: true},
+		{name: "V3 alias conflicts with V2", region: "global", ref: "v3", flag: "2", fail: true},
 		{name: "legacy Platform", region: "global", flag: "2", scenario: "platform", fail: true},
 		{name: "main is V3", region: "global", flag: "2", ref: "main", fail: true},
 		{name: "conflict", region: "global", flag: "3", ref: "v2", fail: true},
@@ -115,7 +119,11 @@ func TestCLIEngineVersionBranchesAndJSON(t *testing.T) {
 	env := map[string]string{"AGORA_HOME": home, "AGORA_QUICKSTART_NEXTJS_REPO_URL": repo, "DO_NOT_TRACK": "1"}
 	for _, version := range []string{"3", "2"} {
 		target := filepath.Join(root, "app"+version)
-		result := runCLI(t, []string{"quickstart", "create", "demo", "--template", "nextjs", "--template-only", "--dir", target, "--engine-version", version, "--json"}, cliRunOptions{env: env, workdir: root})
+		args := []string{"quickstart", "create", "demo", "--template", "nextjs", "--template-only", "--dir", target, "--engine-version", version, "--json"}
+		if version == "3" {
+			args = append(args, "--ref", "v3")
+		}
+		result := runCLI(t, args, cliRunOptions{env: env, workdir: root})
 		if result.exitCode != 0 {
 			t.Fatal(result.stdout, result.stderr)
 		}
@@ -134,7 +142,7 @@ func TestCLIEngineVersionBranchesAndJSON(t *testing.T) {
 			t.Fatal(result.stdout)
 		}
 		marker, ok, err := readEngineSelection(target)
-		if err != nil || !ok || marker.EngineVersion != version {
+		if err != nil || !ok || marker.EngineVersion != version || (version == "3" && marker.Ref != "main") {
 			t.Fatalf("%+v %v", marker, err)
 		}
 		data, err := os.ReadFile(filepath.Join(target, "version.txt"))
@@ -243,7 +251,7 @@ func TestCLIUnsupportedRegionStopsBeforeScaffoldOrProjectMutation(t *testing.T) 
 				{"quickstart", "create", name, "--template", kind, "--engine-version", version, "--template-only", "--json"},
 			} {
 				result := runCLI(t, args, cliRunOptions{env: env, workdir: root})
-				if result.exitCode != 1 || !strings.Contains(result.stdout, "ENGINE_VERSION_UNSUPPORTED") || !strings.Contains(result.stdout, "selecting v2 does not fix routing") {
+				if result.exitCode != 1 || !strings.Contains(result.stdout, "ENGINE_VERSION_UNSUPPORTED") || !strings.Contains(result.stdout, "Selecting v2 does not enable regional routing") {
 					t.Fatal(result.stdout, result.stderr)
 				}
 				if _, err := os.Stat(filepath.Join(root, name)); !os.IsNotExist(err) {
@@ -255,5 +263,21 @@ func TestCLIUnsupportedRegionStopsBeforeScaffoldOrProjectMutation(t *testing.T) 
 	a := &App{env: env}
 	if _, err := a.checkExistingEngine(root, quickstartTemplate{Scenario: "voice-agent"}, regionCN); err == nil {
 		t.Fatal("existing v2 env write should not imply regional readiness")
+	}
+}
+
+func TestEngineCNHelpGuidance(t *testing.T) {
+	for _, link := range []string{"", "https://example.com/approved-setup"} {
+		err := engineCNErrorWithHelp(link)
+		message := err.Error()
+		if strings.Contains(message, "owners") || strings.Contains(message, "team") || !strings.Contains(message, "Do not change regions") {
+			t.Fatal(message)
+		}
+		if link != "" && strings.Count(message, link) != 1 {
+			t.Fatal(message)
+		}
+		if link == "" && strings.Contains(message, "Supported setup guidance") {
+			t.Fatal(message)
+		}
 	}
 }

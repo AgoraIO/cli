@@ -52,17 +52,21 @@ func (a *App) selectEngine(template quickstartTemplate, ref, region string) (eng
 		}
 		return engineSelection{Ref: ref, Region: region}, nil
 	}
+	// Keep old quickstart instructions working after the release branch merge.
+	if ref == "v3" {
+		ref = "main"
+	}
 	version := explicit
 	// An explicit maintained branch is also a version choice. Preserve --ref for workshops.
 	refVersion := ""
 	if ref == "v2" {
 		refVersion = "2"
 	}
-	if ref == "v3" || ref == "main" {
+	if ref == "main" {
 		refVersion = "3"
 	}
 	if version != "" && refVersion != "" && version != refVersion {
-		return engineSelection{}, &cliError{Code: "ENGINE_VERSION_CONFLICT", Message: "The selected engine version conflicts with --ref. Use --engine-version 2 with --ref v2, or --engine-version 3 with a V3 ref."}
+		return engineSelection{}, &cliError{Code: "ENGINE_VERSION_CONFLICT", Message: "The selected engine version conflicts with --ref. Use --engine-version 2 with --ref v2, or --engine-version 3 with --ref main."}
 	}
 	if version == "" {
 		version = refVersion
@@ -70,7 +74,7 @@ func (a *App) selectEngine(template quickstartTemplate, ref, region string) (eng
 	if region == regionCN {
 		return engineSelection{}, engineCNError()
 	}
-	if version == "" && engineVersionValid(a.cfg.EngineVersion) {
+	if version == "" && template.Scenario != "platform" && engineVersionValid(a.cfg.EngineVersion) {
 		version = a.cfg.EngineVersion
 	}
 	if version == "" {
@@ -89,8 +93,17 @@ func (a *App) selectEngine(template quickstartTemplate, ref, region string) (eng
 	return engineSelection{EngineVersion: version, Ref: ref, Region: region}, nil
 }
 
-func engineCNError() error {
-	return &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: "Conversational AI setup and direct API management are not supported for the selected Console region. The quickstarts do not yet have a verified endpoint/provider configuration for this region. Stop and obtain a supported setup from your regional quickstart owners; selecting v2 does not fix routing. Do not change regions just to bypass this check."}
+// Populate only after an approved public setup URL is available.
+const engineCNHelpURL = ""
+
+func engineCNError() error { return engineCNErrorWithHelp(engineCNHelpURL) }
+
+func engineCNErrorWithHelp(helpURL string) error {
+	message := "Conversational AI setup and direct API management are unavailable for the selected Console region. Selecting v2 does not enable regional routing. Do not change regions to bypass this restriction."
+	if helpURL != "" {
+		message += " Supported setup guidance: " + helpURL
+	}
+	return &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: message}
 }
 
 func readEngineSelection(root string) (engineSelection, bool, error) {
