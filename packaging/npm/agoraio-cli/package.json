@@ -27,11 +27,23 @@
     "developer-tools"
   ],
   "bin": {
-    "agora": "./bin/agora.js"
+    "agora": "./launcher.cmd",
+    "agoraio-cli": "./launcher.cmd"
   },
   "files": [
-    "bin/agora.js"
+    "launcher.cmd",
+    "install.cjs"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "postinstall": "node install.cjs"
+  },
   "optionalDependencies": {
     "agoraio-cli-darwin-arm64": "0.0.0-dev",
     "agoraio-cli-darwin-x64": "0.0.0-dev",
@@ -39,12 +51,5 @@
     "agoraio-cli-linux-x64": "0.0.0-dev",
     "agoraio-cli-win32-x64": "0.0.0-dev",
     "agoraio-cli-win32-arm64": "0.0.0-dev"
-  },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
-  "engines": {
-    "node": ">=18"
   }
 }
