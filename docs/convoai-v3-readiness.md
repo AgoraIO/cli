@@ -11,13 +11,8 @@ The branch implements the 36 REST operations in the supplied V3 GA contract and
 adds the nested Platform quickstart scenario for Go, Python and Next.js.
 Existing CLI workflows remain available. The native binary remains standalone.
 
-**Prepared for engineering review and release-candidate validation, not approved
-for GA.** Core authenticated agent/session lifecycle, PSTN controls and agent-requested
-hang-up, and browser RTC audio have passed against the global service. Remaining
-acceptance cases are tracked in #103 below. Global contract alignment is resolved
-(#105). Engineering has approved the SDKs, per the product owner; upstream merges,
-publication and final quickstart acceptance remain separate dependencies. Migration
-is a P2 follow-up (#102), not an independent release blocker.
+**Engineering source review and CLI acceptance completed.** The independent review found no confirmed release-blocking defect. Core lifecycle, PSTN controls/hang-up, browser audio and the extended live checks below passed. Global contract alignment (#105) is resolved. SDKs are published; the quickstart owner confirmed Go, Python and Next.js V3 on main with published pins, CI, CLI credentials, and live start/stop acceptance. Android main also pins the published Python beta at bbb28dc; device/live acceptance is not claimed. npm packaging from #91 is integrated and locally installation-tested. Migration remains a P2 follow-up (#102). Final hosted checks must pass on the merge revision; publishing and channel promotion remain explicit release operations.
+
 No production resources were changed, no packages or tags were published, and
 changes are on PR #101; no release was published.
 
@@ -40,7 +35,7 @@ changes are on PR #101; no release was published.
 - [x] Record upstream discrepancies, acceptance gaps and release recommendation.
 - [ ] Integrate the approved engineering migration utility when supplied.
 - [x] Run core authenticated lifecycle, PSTN and browser audio acceptance in Testing.
-- [ ] Complete the remaining live acceptance matrix in #103.
+- [x] Complete extended live acceptance in #103 within the documented no-dial campaign scope; see [evidence](convoai-v3-acceptance.md).
 
 ### Existing API dependencies
 
@@ -101,7 +96,7 @@ not live service certification.
 | Pagination | No Engine behavior | Cursor pages | One page per command, explicit `--cursor` | Implemented |
 | Debugging | Project/install doctor | Session status/failure and request ID | Session retrieval, HTTP status/request IDs, safe errors | Implemented; PSTN controls and browser audio smoke passed |
 | Webhook event schemas | Existing project webhook controls | Separate notifications contract; no receiver endpoint in this contract | Offline schema inspection; existing webhook controls preserved | Optional local receiver/viewer deferred |
-| V3 Platform scaffolding | Root RTC apps only | Nested upstream apps | Go/Python/Next.js `--scenario platform`, `init --ref` | Implemented; upstream merge/publication and final app acceptance pending |
+| V3 Platform scaffolding | Root RTC apps only | Nested upstream apps | Go/Python/Next.js `--scenario platform`, `init --ref` | Implemented; Go/Python/Next.js main accepted by upstream owner |
 | Existing RTC/Android/recipes | Supported | Separate application workflows | Defaults and layouts preserved | Existing behavior retained and tested |
 | Legacy configuration migration | None | Engineering conversion utility | Clear unavailable error; converted files can be validated | P2 follow-up; awaiting engineering utility |
 | AI coding-agent discovery | Introspection and MCP | N/A | New CLI tree, inherited flags, JSON and completions; Platform/ref through existing MCP tools | Implemented |
@@ -134,7 +129,7 @@ Implementation details:
 Existing commands and exit-code contracts remain available. New global Conversational
 AI scaffolds now select V3/main explicitly; `--engine-version 2` selects maintained
 V2/v2. Existing apps are not upgraded. This new-scaffold default change requires
-V3 to land on upstream main before release (use explicit `--ref v3` during transition).
+V3 on upstream main. Go/Python/Next.js readiness is confirmed; use explicit `--ref main`.
 Additions
 include `convoai`, `platform`, `appDir`/dependency metadata and `init --ref`.
 Existing consumers must continue tolerating additive JSON fields.
@@ -170,7 +165,7 @@ evidence is recorded separately below.
 | `GOTOOLCHAIN=go1.26.12 go vet ./...` | Passed |
 | `GOTOOLCHAIN=go1.26.12 PATH=/private/tmp/agora-v3-tools:$PATH make lint` | Passed |
 | `GOTOOLCHAIN=go1.26.12 make build` | Passed |
-| `GOTOOLCHAIN=go1.26.12 /private/tmp/agora-v3-tools/govulncheck ./...` | Passed: 0 reachable vulnerabilities and 0 vulnerable imported packages; 2 findings only in unused module packages |
+| `GOTOOLCHAIN=go1.26.12 /private/tmp/agora-v3-tools/govulncheck ./...` | Passed: 0 reachable vulnerabilities and 0 vulnerable imported packages; 4 findings only in unused module packages |
 | `go run ./cmd/gendocs` | Generated reference updated; drift check passed |
 | `git diff --check` | Passed |
 | 20 request examples extracted from supplied OpenAPI and run through CLI `--dry-run --json` | 20 passed |
@@ -208,7 +203,7 @@ Actual network clone smoke commands, run for `go`, `python`, and `nextjs`:
 ```sh
 AGORA_HOME=/private/tmp/agora-v3-smoke-home-<template> DO_NOT_TRACK=1 \
   /private/tmp/agora-cli-v3-ga/agora quickstart create final-<template> \
-  --template <template> --scenario platform --ref v3 --template-only \
+  --template <template> --scenario platform --ref main --template-only \
   --dir /private/tmp/agora-v3-smoke-final-<template> --json
 ```
 
@@ -247,23 +242,18 @@ Sanitized evidence and request IDs:
 [core lifecycle](https://github.com/AgoraIO/cli/issues/103#issuecomment-7922125225),
 [PSTN and browser](https://github.com/AgoraIO/cli/issues/103#issuecomment-7923081181).
 
-Remaining live cases: filtered session lists; inject; successful history with an
-approved retention policy and synthetic content; invalid/expired authentication;
-idempotency replay; stale-ETag conflicts; secret operations; and campaign lifecycle.
-For campaigns, agree on a safe test arrangement before any campaign can dial.
-Do not close #103 without evidence or explicit, documented scope decisions for
-untested capabilities. Mock coverage is not a substitute for live acceptance.
+Extended live acceptance is complete for filtered lists, inject with observable history, successful synthetic history, invalid and expired authentication, idempotency replay/conflict, stale ETags, write-only secret lifecycle, and future-scheduled campaign lifecycle. See [the detailed evidence and scope](convoai-v3-acceptance.md). No campaign dialing or positive running-campaign pause/resume was attempted; wire regressions cover those actions, and broader live telephony coverage remains follow-up work. All test-created resources were deleted or terminal.
 
 ## 7. Outstanding issues and upstream dependencies
 
 | Priority | Affected command/workflow | Expected behavior | Actual behavior | Recommended resolution |
 | --- | --- | --- | --- | --- |
 | **P2** | `convoai migrate` | Reuse engineering conversion, preserve originals and validate output, with dry run where supported | No supported utility/interface located; command reports unavailable and changes nothing | Engineering supplies repository, version and invocation/library contract. Integrate it with fixture-based legacy migration tests after the V3 updates; not a release gate by itself. |
-| **P0** | Remaining live acceptance (#103) | Supported operations and failure behavior verified on GA | Core lifecycle, PSTN controls/hang-up and browser audio passed; remaining cases listed above | Complete the remaining matrix and verify cleanup, or obtain explicit release-scope decisions for untested capabilities. |
-| **P1** | Platform quickstart runtime (#104) | Final published SDKs and default branches work from clean setup | SDK engineering review approved per product owner; merge/publication and final app acceptance remain | Quickstart owners complete pins, merges and app tests; retain explicit branch selection until then. |
+| Resolved | Extended live acceptance (#103) | Verify CLI operations and failure behavior | Extended live suite and cleanup passed | Evidence in convoai-v3-acceptance.md; no-dial campaign scope is explicit. |
+| Resolved | Go/Python/Next.js quickstarts (#104) | Published SDK pins and accepted main branches | Owner confirms CI, CLI setup/credentials and live start/stop on main | Use explicit main; Android confirmation remains a separate follow-up. |
 | Resolved | Global schema contract (#105) | Match approved GA schema | SDK release snapshot matches Fern routes/schemas; global-only metadata; regression tests pass | No further global contract decision required. Japan is deferred; service acceptance remains #103. |
-| **P1** | npm distribution (#106) | Verified packaged V3 binary | Separate PR #91 has compatibility fixes and a passing complete 12-combination installation matrix on b9ac858; two duplicate PR jobs cancelled | Obtain final review/clean check status, integrate #91, then verify combined V3 packaging. Public registry smoke is a separately authorized release step. |
-| CI | Cross-platform CLI execution | Checks pass on the revision to merge | All seven checks passed on fa3814e | Documentation changes trigger fresh hosted checks; inspect their results before merge. |
+| Integrated | npm distribution (#106) | Native package installation and upgrade work | PR #91 implementation integrated; local registry install/upgrade/npx tests passed | Hosted matrix verifies other targets. Enable publication and smoke-test the exact version before promoting latest. |
+| CI | Cross-platform CLI execution | Checks pass on the revision to merge | All seven checks passed on 031c1fe | Documentation changes trigger fresh hosted checks; inspect their results before merge. |
 | **P2** | Homebrew distribution | Supported tap/formula tracks RC/GA policy | Main has only a draft formula; separate PR #92 owns this work | Complete Homebrew PR acceptance and distribution handoff independently. |
 | **P2** | Live logs/transcripts and MCP-only hosts | Optional streaming viewer and direct Platform MCP tools | Session state/request IDs and CLI commands are available; no new local webhook receiver or 36-tool MCP expansion | Add only after a supported event/retrieval contract and clear product requirement. |
 
@@ -279,10 +269,8 @@ External owners:
 - **API/docs:** global contract discrepancies are resolved. Product owner reports
   public docs are live, with additional corrections in progress (#110). Link the
   remaining fixes and add the approved migration utility link when available.
-- **SDKs:** engineering review is approved per product owner. Complete merges and
-  publication; this does not replace review of CLI-specific behavior.
-- **Quickstarts:** update SDK pins and endpoint defaults, retain the nested layout
-  and server-only `AGORA_CUSTOMER_ID`/`AGORA_CUSTOMER_SECRET`, then merge V3 refs.
+- **SDKs:** merged, tagged and published; CLI-specific source review is complete.
+- **Quickstarts:** Go/Python/Next.js main accepted with published SDK pins. Preserve server-only credentials; Android owner confirmation follows separately.
 - **Agora skills/recipes:** teach the saved-agent/session distinction, file/stdin
   bodies, local dry-run limits and independent REST auth. Do not silently migrate
   existing RTC recipes or suggest copying credentials into frontend variables.
@@ -292,7 +280,7 @@ External owners:
 
 ## 9. Version and distribution recommendation
 
-Recommend **0.3.0-rc.1**, followed by **0.3.0** only after acceptance gates clear.
+Recommend **0.3.0** once final revision checks pass. The CLI acceptance and engineering review are complete; use a release candidate only if additional upstream validation is desired.
 This is a substantial additive surface over 0.2.13, so a minor release is clearer
 than a patch. No version tags or package versions were stamped in the repository;
 release automation continues to supply final versions.
@@ -304,10 +292,7 @@ cosign, package publishing and registry installation are not claimed as validate
 
 ## 10. GA assessment
 
-The in-repository implementation is ready for review and controlled RC testing.
-It is **not GA-ready** until the P0 live-acceptance gate is met. Migration is a separate follow-up.
-Complete upstream publication/quickstart acceptance, npm distribution acceptance
-and final revision checks before public GA. Global schema alignment is resolved. The existing unrelated work in the original checkout was preserved.
+The CLI implementation, source review and documented live acceptance are complete. Merge after final hosted checks pass. Release operations still require package publication, exact-version installation smoke tests and deliberate channel promotion; no packages or tags were published by this work. Migration is deferred. Go/Python/Next.js quickstart readiness is confirmed; Android main has merged with the published Python beta; device acceptance remains an upstream follow-up. Unrelated work in the original checkout is preserved.
 
 ## December 21 contract alignment and release scope
 
@@ -318,10 +303,10 @@ and final revision checks before public GA. Global schema alignment is resolved.
 - Added the 36th operation, `session history`, plus nullable update, duration,
   realtime turn detection, header and live-parameter regression coverage.
 - Status filters and GA-only endpoint/retry guidance from reviewer feedback remain.
-- All seven hosted checks passed on fa3814e, including macOS. Documentation-only
+- All seven hosted checks passed on 031c1fe, including macOS. Documentation-only
   updates still require checking their own hosted results before merge.
 - Authenticated global-service lifecycle, PSTN controls/hang-up and browser audio
-  passed. The remaining acceptance cases are listed in section 6 and #103.
+  passed. Extended acceptance is recorded in section 6 and convoai-v3-acceptance.md.
 - Migration integration is now P2 (#102), after the V3 updates. If direct API
   management retains unresolved release blockers, revisit shipping that surface
   separately from onboarding/quickstart updates. Do not waive live acceptance.
@@ -361,8 +346,9 @@ owner-approved regional configuration. No routing guarantee is inferred from a
 branch name. Public version guidance uses v2/v3; technical guardrails remain.
 
 Existing released CLIs clone the default branch, so publishing an update after
-the main switch does not protect clients that do not upgrade. Release owners
-must explicitly agree on rollout and legacy-client handling. Python v3 is reported
+the main switch does not protect clients that do not upgrade. The agreed transition temporarily makes `v2` the default branch in each
+quickstart repository. New CLI builds explicitly select main/v2. Returning the
+default to main requires a readiness review, not an automatic two-week timer. Python v3 is reported
 as 3.0.0b1 / v3.0.0-beta.1, a prerelease, while Go/TypeScript are stable 3.0.0;
 Python stability claims and acceptance must reflect that distinction. All
 quickstarts should ignore `/.agora/` and their credential env files.

@@ -50,13 +50,7 @@ can create a second session. If responses cannot be read, ask the service owner
 to reconcile using the request ID before retrying. Raw invalid response bodies
 are withheld because they may contain credentials.
 
-The December 18 reviewer test reported a TLS hostname mismatch on the GA origin.
-A December 21 credential-free HTTPS check passed certificate verification and
-returned HTTP 404 at the root. Authenticated API lifecycle acceptance remains
-a release blocker ([#103](https://github.com/AgoraIO/cli/issues/103)). Keep TLS certificate verification enabled.
-Do not work around certificate failures by disabling verification or substituting
-Preview. An alternate origin must be confirmed by the gateway owner to implement
-the pinned GA contract.
+Authenticated lifecycle and extended acceptance passed against the global GA origin with TLS verification enabled. See [the acceptance record](convoai-v3-acceptance.md). Never disable certificate verification or substitute Preview.
 
 ## Save and run an agent
 
@@ -168,14 +162,13 @@ check authorization, provider/model availability, quotas or runtime behavior.
 
 ## Platform quickstarts
 
-The `platform` scenario is available for Go, Python and Next.js. Before upstream
-V3 branches merge, select `--ref v3` explicitly:
+The `platform` scenario is available for Go, Python and Next.js. Their owners have validated V3 on `main` with published SDK dependencies. Select `--ref main` explicitly while the repository default remains `v2`:
 
 ```sh
-agora quickstart create demo --template go --scenario platform --ref v3 --template-only
-agora quickstart create offline --template python --scenario platform --ref v3 --template-only
+agora quickstart create demo --template go --scenario platform --ref main --template-only
+agora quickstart create offline --template python --scenario platform --ref main --template-only
 agora login
-agora init demo-web --template nextjs --scenario platform --ref v3 --project my-project
+agora init demo-web --template nextjs --scenario platform --ref main --project my-project
 agora quickstart env write demo-web --scenario platform --project my-project --json
 ```
 
@@ -196,9 +189,9 @@ App Certificate or provision RTC/RTM. `--template-only` performs no project
 lookups or env writes. Root RTC env files are untouched. Android and recipe
 behavior are unchanged. Omitting the scenario when cloning still selects RTC.
 
-A missing or unsafe `platform/` layout fails with a suggestion to use `--ref v3`;
+A missing or unsafe `platform/` layout fails with a suggestion to use `--ref main`;
 the CLI never silently switches refs or falls back to the root RTC application.
-The upstream quickstarts still need their final GA SDK pins and endpoint defaults.
+These quickstarts pin Go v3.0.0, Python 3.0.0b1 (beta), and TypeScript ^3.0.0. Android readiness is tracked separately.
 
 ## Migrate an existing configuration
 

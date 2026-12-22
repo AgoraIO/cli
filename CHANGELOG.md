@@ -15,6 +15,10 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+- Integrate native npm installation and upgrade support from PR #91, including installation matrix coverage.
+- Complete extended V3 CLI live acceptance and add regression coverage for session actions, secrets, campaigns and concurrency conflicts.
+- Use explicit main-branch guidance for accepted v3 quickstarts while preserving explicit v2 support.
+
 ### Fixed
 
 - Align the pinned V3 contract with Fern #72 and the SDK GA alignment branches: 72-hour limits, nullable patches, realtime settings, and session history. Remove the obsolete session-list `--order` flag. Migration tooling is deferred to a follow-up. ([#101](https://github.com/AgoraIO/cli/pull/101))
@@ -34,6 +38,8 @@ Earlier entries pre-date this convention and only carry their version's compare 
 - New global Conversational AI scaffolds now explicitly select V3/main; use `--engine-version 2` to select the maintained V2 branch. This changes the default for new scaffolds, not existing applications. Upstream main must contain V3 before release; use `--ref v3` during transition. Direct API management and Platform require v3. Conversational AI quickstarts stop in unsupported configured regions instead of falling back to potentially incorrect routing.
 
 - These are additive CLI commands. V3 application migration separates persistent `agent_id` from `agent_session_id`, uses the GA `/v1/projects` routes, lowercase session statuses, HTTP 201 session creation and colon session actions. Do not use the old preview SDK response/routing assumptions with these commands.
+- During rollout, quickstart repositories temporarily keep `v2` as their GitHub default for older CLIs. This CLI selects `main`/`v2` explicitly; use `--ref v3` until the per-repository main readiness notice. Python v3 launches as the explicitly disclosed `3.0.0b1` beta. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
 - Recommended release candidate: **0.3.0-rc.1**. Do not publish GA until the readiness report's blockers are resolved.
 
 ## [0.2.13] - 2026-12-14

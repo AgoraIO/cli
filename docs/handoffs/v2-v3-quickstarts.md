@@ -1,11 +1,11 @@
 # Prompt: maintain V3 main and V2 legacy quickstart branches
 
-Prepare the official Go, Python, Next.js and Android Conversational AI quickstart repositories for parallel V3/V2 onboarding through Agora CLI. SDK V2/V3 release paths already exist: reuse them rather than designing a new SDK versioning scheme. Coordinate with AgoraIO/cli#101, whose version selector is being implemented and is not yet published.
+Prepare the official Go, Python, Next.js and Android Conversational AI quickstart repositories for parallel V3/V2 onboarding through Agora CLI. SDK V2/V3 release paths already exist: reuse them rather than designing a new SDK versioning scheme. Coordinate with AgoraIO/cli#101, whose version selector is implemented but is not yet published.
 
 Branch and compatibility model:
 - Use one repository per quickstart. `main` is the V3 path after the approved GA merge. Maintain V2 fixes and appropriate minor updates on `v2`; do not create duplicate V2 repositories or invent a sunset date.
 - Preserve the current V2 code/history on v2 before replacing main. Avoid force pushes. Confirm the v2 branches actually use compatible V2 dependencies; branch names alone are not proof.
-- Before V3 reaches main, keep the existing v3 branch usable for explicit CLI `--ref v3` setup. Report the exact merge/publication dependencies and commits; do not represent main as V3 prematurely.
+- Go, Python and Next.js V3 are accepted on main. Name main explicitly; do not add new v3 branch references. Android follows its separate readiness notice.
 - Pin suitable published SDK versions and update lockfiles on each branch. V2 must not resolve to V3 through broad version ranges. Use the established SDK release channels.
 - V2 must preserve supported global and mainland China flows, providers and endpoints. Confirm the CN contract with its owners; do not invent endpoint mappings or silently send CN traffic to global. V3 is global-only for this release; Japan and CN V3 are out of scope.
 
@@ -22,8 +22,10 @@ Validate each branch from a clean checkout: dependency installation, build/type 
 Return a per-repository matrix of branches, commit IDs, SDK versions, supported regions, env paths, install/run commands and actual validation results. Flag changes requiring CLI registry updates. Keep PRs focused, preserve unrelated work, and do not publish packages, deploy, or place phone calls without the appropriate authorization.
 
 Review follow-up: existing released CLIs that clone the default branch cannot be
-fixed by publishing a new CLI alone. Before switching main to v3, agree on the
-minimum supported CLI and rollout/legacy-client handling. README guidance should
+fixed by publishing a new CLI alone. Keep `v2` as the temporary GitHub default while v3 lands on main. Existing
+CLIs then continue cloning v2; the new CLI selects main/v2 explicitly. Return
+the default to main only after a readiness review covering installation channels,
+quickstart acceptance and accurate docs. Two weeks is a review point, not a timer. README guidance should
 use `agora quickstart create --ref v2` until the selector release ships. Use plain
 v2/v3 language in public documentation. Record Python 3.0.0b1 / v3.0.0-beta.1 as
 prerelease rather than stable. Go and TypeScript are reported as stable 3.0.0.
@@ -41,3 +43,26 @@ with the regional quickstart/docs owners. Keep the regional setup block until
 endpoint/provider configuration and CLI setup are verified. The owner must also
 provide an approved support/setup URL for the actionable CLI error. That URL is
 still outstanding; do not invent one or recommend bypassing the guard.
+
+### Published dependencies and handoff
+
+All three SDK release PRs are merged and tagged, per the product owner; release
+jobs are running. Verify registry availability before replacing temporary pins.
+Use TypeScript 3.0.0, Go /v3 v3.0.0, and Python 3.0.0b1 (beta). Android uses the
+Python SDK in its backend, not a separate Android server SDK. npm latest remains
+on v2 initially, so use an explicit v3 version.
+
+Send a readiness notice per repository after published pins, CI, CLI setup and
+credentials, and a live agent start/stop are verified on main. Keep v3 branches
+available while docs/skills reference them. Sequence: SDKs, quickstarts, CLI,
+then skills. Branch names and dependency major versions alone are not acceptance.
+
+### Readiness notice received
+
+Go, Python and Next.js main now contain v3 with published SDK pins. Their owner
+confirms CI, CLI setup/credentials and live start/stop acceptance passed. Use
+explicit `--ref main` for those v3 templates and `--ref v2` for v2. Do not introduce
+new v3-branch references or commit pins. Transitional v3 branches will be removed
+after CLI and skills ship; v2 remains the temporary GitHub default. Android awaits
+its owner readiness confirmation. This notice supersedes transitional instructions
+above for the three accepted repositories.

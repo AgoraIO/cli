@@ -6,7 +6,7 @@ for authentication, dry runs, migration requirements and Platform quickstarts.
 
 ```sh
 agora convoai agent create --file examples/convoai/agent.json --dry-run --json
-agora quickstart create demo --template go --scenario platform --ref v3 --template-only
+agora quickstart create demo --template go --scenario platform --ref main --template-only
 ```
 
 
@@ -150,7 +150,7 @@ Command examples use `agora` for the installed CLI. Local source builds use `./a
 | Python voice agent | `agora init my-python-demo --template python` | A Python quickstart with `server/.env` credentials |
 | Go voice agent | `agora init my-go-demo --template go` | A Go quickstart with `server/.env` credentials |
 | Android voice AI app | `agora init my-android-demo --template android` | An Android client with credentials written only to the included Python server |
-| V3 Platform management app | `agora init my-platform --template nextjs --scenario platform --ref v3` | Full checkout with server credentials and launch steps under `platform/` |
+| V3 Platform management app | `agora init my-platform --template nextjs --scenario platform --ref main` | Full checkout with server credentials and launch steps under `platform/` |
 | Official recipe | `agora init my-agent --recipe tool-calling` | The recipe repository, API-defined env file, and `.agora` binding |
 
 Android follows the same project binding and env-writing flow as the web quickstarts. Its `nextSteps` additionally cover starting the Python server, opening a temporary HTTPS tunnel, writing that public URL to `local.properties`, and assembling the Android client. The App Certificate remains only in `server/.env.local`.
@@ -449,7 +449,7 @@ agora config update --engine-version 2   # prefer V2 for future global apps
 agora config update --engine-version 3   # prefer V3 for future global apps
 ```
 
-Until upstream V3 quickstarts merge into `main`, add `--ref v3` to V3 setup.
+Go, Python and Next.js V3 quickstarts are validated on `main`; name `--ref main` explicitly because the temporary repository default remains `v2`. Android V3 acceptance is tracked separately.
 The same Agora project can serve both versions. Each new local scaffold records
 its choice; upgrading the CLI or changing defaults never migrates existing apps.
 Direct `convoai` API management is available only for global V3. Engine-version
