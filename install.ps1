@@ -643,7 +643,11 @@ try {
     Write-Color 'Done. Run: agora --help' -Color Green
     Stop-Installer -ExitCode $EXIT_OK
 } catch {
-    if (-not $_.Exception.Data.Contains($InstallerExitMarker)) {
+    # Inline success uses the internal completion exception with code 0. Keep
+    # non-zero installer failures terminating so callers and automation can
+    # observe them without terminating the caller PowerShell process.
+    $exitCode = $_.Exception.Data[$InstallerExitMarker]
+    if ($exitCode -ne $EXIT_OK) {
         throw
     }
 } finally {
