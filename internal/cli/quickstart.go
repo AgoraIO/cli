@@ -637,6 +637,9 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		}
 		op.beginStage(analyticsStageEnvWrite)
 		writtenPath, _, err := seedQuickstartEnv(absTarget, template, layout, boundProject.project, a.env)
+		if err == nil && template.Scenario == "voice-agent" && engine.EngineVersion == "2" && region == regionCN {
+			_, err = writeEnvAssignmentsFile(filepath.Join(absTarget, filepath.FromSlash(writtenPath)), "", map[string]any{"AGORA_AREA": "CN"}, false, true, nil, nil)
+		}
 		if err != nil {
 			if cleanupErr := os.RemoveAll(absTarget); cleanupErr != nil {
 				return nil, fmt.Errorf("failed to configure quickstart env after clone: %v; cleanup also failed for %s: %v", err, absTarget, cleanupErr)
@@ -693,6 +696,15 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		result["engineVersion"] = engine.EngineVersion
 		result["engineSelection"] = engineGuidance(engine, template.Template)
 		result["nextSteps"] = append(setup.NextSteps, "# Engine v"+engine.EngineVersion+" selected. For a separate v2 app: agora init my-v2-agent --template "+template.Template+" --engine-version 2")
+	}
+	if template.Scenario == "voice-agent" && engine.EngineVersion == "2" && region == regionCN {
+		steps, _ := result["nextSteps"].([]string)
+		result["nextSteps"] = append([]string{"# This v2 app uses AGORA_AREA=CN. Before starting, set LLM_API_KEY and TTS_API_KEY in the app env file for the regional providers; do not commit those secrets."}, steps...)
+		if boundProject != nil {
+			result["envStatus"] = "credentials-required"
+		} else {
+			result["nextSteps"] = append([]string{"# Set AGORA_AREA=CN in the app env file when configuring this template-only clone."}, result["nextSteps"].([]string)...)
+		}
 	}
 	if len(setup.Dependencies) > 0 {
 		result["dependencies"] = setup.Dependencies

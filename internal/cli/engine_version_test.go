@@ -17,8 +17,10 @@ func TestEngineSelectionDefaultsAndOverrides(t *testing.T) {
 		fail                                                               bool
 	}{
 		{name: "global", region: "global", wantVersion: "3", wantRef: "main"},
-		{name: "CN blocked pending upstream routing", region: "cn", fail: true},
-		{name: "CN cannot fall back to V2", region: "cn", pref: "2", fail: true},
+		{name: "CN defaults V2", region: "cn", wantVersion: "2", wantRef: "v2"},
+		{name: "CN overrides global V3 preference", region: "cn", pref: "3", wantVersion: "2", wantRef: "v2"},
+		{name: "CN explicit V2", region: "cn", flag: "2", wantVersion: "2", wantRef: "v2"},
+		{name: "CN environment V3", region: "cn", env: "3", fail: true},
 		{name: "one-off legacy", region: "global", flag: "2", pref: "3", wantVersion: "2", wantRef: "v2"},
 		{name: "environment", region: "global", env: "2", wantVersion: "2", wantRef: "v2"},
 		{name: "flag beats env", region: "global", env: "2", flag: "3", wantVersion: "3", wantRef: "main"},
@@ -244,14 +246,14 @@ func TestCLIUnsupportedRegionStopsBeforeScaffoldOrProjectMutation(t *testing.T) 
 		t.Fatal(err)
 	}
 	for _, kind := range []string{"go", "python", "nextjs", "android"} {
-		for _, version := range []string{"2", "3"} {
+		for _, version := range []string{"3"} {
 			name := kind + version
 			for _, args := range [][]string{
 				{"init", name, "--template", kind, "--engine-version", version, "--new-project", "--json"},
 				{"quickstart", "create", name, "--template", kind, "--engine-version", version, "--template-only", "--json"},
 			} {
 				result := runCLI(t, args, cliRunOptions{env: env, workdir: root})
-				if result.exitCode != 1 || !strings.Contains(result.stdout, "ENGINE_VERSION_UNSUPPORTED") || !strings.Contains(result.stdout, "Selecting v2 does not enable regional routing") {
+				if result.exitCode != 1 || !strings.Contains(result.stdout, "ENGINE_VERSION_UNSUPPORTED") {
 					t.Fatal(result.stdout, result.stderr)
 				}
 				if _, err := os.Stat(filepath.Join(root, name)); !os.IsNotExist(err) {
@@ -261,8 +263,8 @@ func TestCLIUnsupportedRegionStopsBeforeScaffoldOrProjectMutation(t *testing.T) 
 		}
 	}
 	a := &App{env: env}
-	if _, err := a.checkExistingEngine(root, quickstartTemplate{Scenario: "voice-agent"}, regionCN); err == nil {
-		t.Fatal("existing v2 env write should not imply regional readiness")
+	if selection, err := a.checkExistingEngine(root, quickstartTemplate{Scenario: "voice-agent"}, regionCN); err != nil || selection.EngineVersion != "" {
+		t.Fatalf("legacy credential refresh must not infer version: %+v %v", selection, err)
 	}
 }
 
@@ -279,5 +281,75 @@ func TestEngineCNHelpGuidance(t *testing.T) {
 		if link == "" && strings.Contains(message, "Supported setup guidance") {
 			t.Fatal(message)
 		}
+	}
+}
+
+func TestCLICNDefaultsToV2Scaffold(t *testing.T) {
+	repo := createLocalGitRepo(t, map[string]string{"env.local.example": "NEXT_PUBLIC_AGORA_APP_ID=\nNEXT_AGORA_APP_CERTIFICATE=\n", "app/page.tsx": "// app", "version.txt": "3"})
+	cmd := exec.Command("git", "checkout", "-b", "v2")
+	cmd.Dir = repo
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%s %v", out, err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "version.txt"), []byte("2"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cmd = exec.Command("git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-am", "v2 fixture")
+	cmd.Dir = repo
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%s %v", out, err)
+	}
+	for _, operation := range []string{"init", "create"} {
+		t.Run(operation, func(t *testing.T) {
+			home, root := t.TempDir(), t.TempDir()
+			api := newFakeCLIBFF()
+			defer api.server.Close()
+			persistSessionForIntegration(t, home)
+			p := buildFakeProject("Existing CN", "prj_cn", "app_cn", "cn")
+			api.projects[p.ProjectID] = &p
+			env := map[string]string{"AGORA_HOME": "", "XDG_CONFIG_HOME": home, "AGORA_API_BASE_URL": api.baseURL, "AGORA_QUICKSTART_NEXTJS_REPO_URL": repo, "DO_NOT_TRACK": "1", "AGORA_ENGINE_VERSION": ""}
+			if err := saveContext(env, projectContext{CurrentRegion: regionCN}); err != nil {
+				t.Fatal(err)
+			}
+			res := runCLI(t, []string{"config", "update", "--engine-version", "3", "--json"}, cliRunOptions{env: env})
+			if res.exitCode != 0 {
+				t.Fatal(res)
+			}
+			target := filepath.Join(root, "demo")
+			args := []string{"init", "demo"}
+			if operation == "create" {
+				args = []string{"quickstart", "create", "demo"}
+			}
+			args = append(args, "--template", "nextjs", "--project", "prj_cn", "--dir", target, "--json")
+			res = runCLI(t, args, cliRunOptions{env: env, workdir: root})
+			if res.exitCode != 0 {
+				t.Fatalf("CN v2 failed: %+v", res)
+			}
+			if !strings.Contains(res.stdout, "credentials-required") || !strings.Contains(res.stdout, "LLM_API_KEY") || !strings.Contains(res.stdout, "TTS_API_KEY") {
+				t.Fatalf("missing CN setup guidance: %s", res.stdout)
+			}
+			seeded, err := os.ReadFile(filepath.Join(target, ".env.local"))
+			if err != nil || !strings.Contains(string(seeded), "AGORA_AREA=CN") {
+				t.Fatalf("missing CN area: %s %v", seeded, err)
+			}
+			selected, found, err := readEngineSelection(target)
+			if err != nil || !found || selected.EngineVersion != "2" || selected.Ref != "v2" || selected.Region != regionCN {
+				t.Fatalf("wrong selection: %+v %v", selected, err)
+			}
+			content, err := os.ReadFile(filepath.Join(target, "version.txt"))
+			if err != nil || string(content) != "2" {
+				t.Fatalf("wrong branch %s %v", content, err)
+			}
+			for _, line := range strings.Split(strings.TrimSpace(res.stdout), "\n") {
+				var row map[string]any
+				if err := json.Unmarshal([]byte(line), &row); err != nil {
+					t.Fatalf("nonJSON stdout: %s", line)
+				}
+			}
+			res = runCLI(t, []string{"config", "get", "--json"}, cliRunOptions{env: env})
+			if !strings.Contains(res.stdout, `"engineVersion":"3"`) {
+				t.Fatalf("CN modified global preference: %+v", res)
+			}
+		})
 	}
 }

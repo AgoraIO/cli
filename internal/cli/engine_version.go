@@ -72,7 +72,13 @@ func (a *App) selectEngine(template quickstartTemplate, ref, region string) (eng
 		version = refVersion
 	}
 	if region == regionCN {
-		return engineSelection{}, engineCNError()
+		if version == "3" || template.Scenario == "platform" {
+			return engineSelection{}, engineCNError()
+		}
+		// Regional defaults take precedence over a saved global preference.
+		if version == "" {
+			version = "2"
+		}
 	}
 	if version == "" && template.Scenario != "platform" && engineVersionValid(a.cfg.EngineVersion) {
 		version = a.cfg.EngineVersion
@@ -99,7 +105,7 @@ const engineCNHelpURL = ""
 func engineCNError() error { return engineCNErrorWithHelp(engineCNHelpURL) }
 
 func engineCNErrorWithHelp(helpURL string) error {
-	message := "Conversational AI setup and direct API management are unavailable for the selected Console region. Selecting v2 does not enable regional routing. Do not change regions to bypass this restriction."
+	message := "Conversational AI v3, Platform apps and direct API management are unavailable for the selected Console region. Use a v2 voice-agent quickstart with --engine-version 2. Existing applications are not migrated. Do not change regions to bypass this restriction."
 	if helpURL != "" {
 		message += " Supported setup guidance: " + helpURL
 	}
@@ -132,12 +138,16 @@ func writeEngineSelection(root string, selection engineSelection) error {
 }
 
 func engineGuidance(selection engineSelection, template string) map[string]any {
+	message := "v3 is the default for new supported global apps; v2 remains maintained on the v2 branch. Use --engine-version 2 for one new app; changing the default never migrates existing apps."
+	if selection.Region == regionCN {
+		message = "v2 is the default for voice-agent quickstarts in the selected Console region. v3 and Platform are unavailable in this region. Existing apps are not migrated."
+	}
 	return map[string]any{
 		"engineVersion": selection.EngineVersion, "ref": selection.Ref, "region": selection.Region,
 		"scope":          "local quickstart; does not change the remote project or migrate an existing app",
 		"v2Command":      "agora init my-v2-agent --template " + template + " --engine-version 2",
 		"defaultCommand": "agora config update --engine-version 2",
-		"message":        "v3 is the default for new supported apps; v2 remains maintained on the v2 branch. Use --engine-version 2 for one new app; changing the default never migrates existing apps.",
+		"message":        message,
 	}
 }
 
@@ -151,8 +161,12 @@ func (a *App) checkExistingEngine(root string, template quickstartTemplate, regi
 	if err != nil {
 		return selection, err
 	}
-	if region == regionCN && (template.Scenario == "voice-agent" || template.Scenario == "platform") {
-		return selection, engineCNError()
+	// Credential refresh for an existing voice app does not scaffold or migrate it.
+	// Legacy workspaces without metadata stay unclassified; never infer or save v2.
+	if region == regionCN {
+		if template.Scenario == "platform" || (template.Scenario == "voice-agent" && (explicit == "3" || (found && selection.EngineVersion == "3"))) {
+			return selection, engineCNError()
+		}
 	}
 	if found && explicit != "" && explicit != selection.EngineVersion {
 		return selection, &cliError{Code: "ENGINE_VERSION_CONFLICT", Message: "This app has a different recorded engine version. Omit the override to preserve it, or scaffold a separate app with --engine-version. Env write does not migrate code or dependencies."}

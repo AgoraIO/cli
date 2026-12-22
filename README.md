@@ -228,7 +228,7 @@ workflow. See [recipe version selection](docs/recipe-engine-versions.md).
 
 ### `quickstart`
 
-Manages standalone official starter repos and their runtime-specific env files.
+Manages standalone official starter repos and their runtime-specific env files. Existing CN quickstarts recorded as v2 or without engine metadata can still update credentials with `quickstart env write`; this does not infer a version or migrate SDKs/routing. CN v2 `init`, `create` and env writes are supported, with v2 as the CN default. Platform and explicit or recorded v3 remain blocked. CN provider setup depends on the selected quickstart; see [regional guidance](docs/convoai-v3.md#cn-applications).
 
 Use this when you want to:
 

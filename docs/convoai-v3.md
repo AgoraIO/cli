@@ -210,8 +210,24 @@ modifying files. The private SDK builder conversion is not a supported legacy
 JSON migration entry point. Integration of the engineering utility remains a
 a deferred follow-up; it is not included in this release.
 
-## Existing CN applications
+## CN applications
 
-Conversational AI setup and env writes are currently blocked for CN, including
-existing v2 applications. Choosing v2 does not configure regional providers or
-endpoints. The CLI does not migrate existing files or retry against global.
+CN quickstart `init`, `create` and env writes support v2; new CN quickstarts
+select v2 by default. Explicit or recorded v3, Platform and direct v3 API
+operations remain unavailable in CN. Never retry those operations globally.
+
+For new project-bound CN v2 scaffolds, the CLI writes `AGORA_AREA=CN` and reports
+`envStatus: credentials-required` with instructions to supply `LLM_API_KEY` and
+`TTS_API_KEY`. Template-only clones receive configuration instructions without
+an env write. Existing-app credential refresh preserves the existing region setting.
+
+CN v2 quickstarts require a regional setup that consumes `AGORA_AREA=CN` and
+uses regional providers with `LLM_API_KEY` and `TTS_API_KEY`. The upstream v2
+quickstart updates are being prepared; inspect the selected checkout's README
+and env template before running it. CLI selection alone does not prove regional
+provider compatibility or a successful CN conversation.
+
+Existing recorded-v2 or unrecorded apps can refresh credentials without engine,
+SDK, provider or routing migration. Missing `.agora/engine.json` does not classify
+an existing application as v2. Existing configuration must not silently switch
+from global to CN or vice versa.

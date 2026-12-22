@@ -259,8 +259,12 @@ Certificate or provision RTC/RTM for Platform. Keep voice-agent the default;
 
 Engine version is local application metadata, not a remote Agora project field.
 New supported quickstarts use v3/main; v2 is explicitly available on v2.
-CN Conversational AI scaffolding/env setup is blocked until owners verify regional
-endpoints and providers; selecting the v2 branch alone does not configure routing. Respect explicit overrides and
+CN quickstart init/create/env writes support v2 and new CN scaffolds default to
+v2. Platform and explicit/recorded v3 remain blocked. Credential refresh for
+existing recorded-v2 or unrecorded apps must not migrate SDKs, engine selection
+or routing; do not infer v2 from missing metadata. CN runtime setup requires
+upstream v2 support for AGORA_AREA=CN and regional LLM_API_KEY/TTS_API_KEY providers;
+do not claim that selecting v2 establishes live regional compatibility. Respect explicit overrides and
 `.agora/engine.json`; never infer legacy app versions or migrate code during env
 writes. Recipes with catalog `cli.engineVersions` support deterministic version/ref
 selection and per-version env/setup metadata. Legacy recipes keep their no-selector

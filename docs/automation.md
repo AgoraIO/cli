@@ -1382,8 +1382,12 @@ headless equivalent. `agora config update --engine-version auto|2|3` sets the
 new-global-app default. Explicit flags take precedence over the environment;
 explicit maintained `--ref v2`/`--ref main` also select a version and conflicting
 flags fail. Otherwise the persisted default applies, then the regional default.
-Unsupported configured regions fail before Conversational AI setup or v3 API
-requests. Selecting v2 is not proof of regional routing/provider compatibility.
+CN quickstart init/create/env writes support v2, with v2 as the new CN app
+default. Platform and direct v3 API requests remain blocked.
+Credential-only env writes remain allowed for existing CN quickstarts recorded as
+v2 or lacking engine metadata; missing metadata is not interpreted as v2. These
+writes do not change engine versions, SDKs or routing. Explicit or recorded v3
+remains blocked. Selecting v2 is not proof of regional routing/provider compatibility.
 No geolocation is used.
 
 New V3 quickstarts clone `main`; V2 clones `v2` in the same repository. The legacy quickstart alias `--ref v3` resolves to `main` before cloning and metadata writes. Platform is v3-only and ignores a saved v2 default; explicit flag/environment v2 or `--ref v2` still fails. Recipe refs are used exactly as declared by their catalog, without alias rewriting. Go, Python
