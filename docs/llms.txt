@@ -180,13 +180,15 @@ Replace history snapshots rather than appending; retention none disables reads.
 Migration tooling is a post-V3 follow-up, not a release gate by itself.
 
 Engine selection: --engine-version 2|3, AGORA_ENGINE_VERSION, or config update
---engine-version auto|2|3. New supported quickstarts use v3/main; --engine-version 2 selects v2.
-Unsupported configured regions stop; never assume a v2 ref fixes regional routing.
-Use --engine-version 3 for accepted V3 quickstarts; v2 remains the temporary repository default. Existing local apps are preserved;
+--engine-version auto|2|3. New global quickstarts use v3/main; --engine-version 2 selects v2.
+Projects in other Console regions default to v2; v3 requires a global Console project.
+Follow runtime setup guidance; a v2 ref alone does not verify provider compatibility.
+Use --engine-version 3 for v3 quickstarts; the CLI selects its ref explicitly. Existing local apps are preserved;
 never infer their version from the remote project or silently change dependencies.
 Read engineSelection in JSON setup results and engine:selected progress events.
 MCP init/quickstart.create/quickstart.env_write accept engineVersion (string).
-Recipes have no version selector yet; direct convoai operations require global V3.
+Recipes support catalog-declared engineVersions mappings; legacy recipes retain
+no-selector behavior. Direct convoai operations require global v3.
 
 Version-aware recipes: agora init demo --recipe <slug> --engine-version 3 --project <project> --json
 Inspect recipes show --json for cli.engineVersions; only declared refs/versions are accepted. Legacy recipes without metadata retain their existing no-selector workflow. See docs/recipe-engine-versions.md.

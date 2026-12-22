@@ -15,10 +15,8 @@ including the global-only `servers` metadata. It contains **36 operations** and
 uses `/v1/projects/{appid}`; product V3 does not imply a `/v3` path.
 
 All paths and schemas also match Fern #72 at
-`e7084832ec8d4fd9a15b75254bed09f495abf95c`. Only its server metadata differs:
-Fern still lists Japan. Product direction is global-only for this release;
-Japan is deferred to a separate future branch and is not a GA release blocker.
-The CLI does not need to wait for a Fern metadata update.
+`e7084832ec8d4fd9a15b75254bed09f495abf95c`. The CLI uses the global server
+metadata in the pinned SDK snapshot.
 
 Confirmed changes: 72-hour lifecycle limits; nullable agent merge-patch fields
 and variable options; nullable inbound routing; non-null create/update pipeline;

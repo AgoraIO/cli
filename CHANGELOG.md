@@ -20,8 +20,8 @@ Earlier entries pre-date this convention and only carry their version's compare 
 ### Fixed
 
 - Resolve the legacy quickstart `--ref v3` alias to `main` and record the resolved ref in local metadata. ([#101](https://github.com/AgoraIO/cli/pull/101))
-- Let v3-only Platform quickstarts ignore a saved v2 preference while rejecting explicit v2 selections. ([#101](https://github.com/AgoraIO/cli/pull/101))
-- Clarify the unsupported-region error without referring users to internal teams or an unavailable help URL. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Let v3-only Platform quickstarts and direct API commands ignore a saved onboarding v2 preference while rejecting explicit v2 selections. Direct API commands also preserve recorded v2 workspace guards. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Clarify errors for operations unavailable in the selected Console region. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 - Update V3 API compatibility: 72-hour limits, nullable patches, realtime settings, and session history. Remove the obsolete session-list `--order` flag. Migration tooling is deferred to a follow-up. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
@@ -42,7 +42,7 @@ Earlier entries pre-date this convention and only carry their version's compare 
 - New global Conversational AI scaffolds select v3/main; use `--engine-version 2` for maintained v2. Other supported Console regions default to v2 where v3 is unavailable. Setup and env writes align runtime area and report required LLM/TTS credentials only when supported by the cloned env example. Older examples retain their existing env contract. Existing apps are not relabeled and SDK versions are unchanged; provider key values are never written by the CLI. Platform and direct API management require v3.
 
 - These are additive CLI commands. V3 application migration separates persistent `agent_id` from `agent_session_id`, uses the GA `/v1/projects` routes, lowercase session statuses, HTTP 201 session creation and colon session actions. Do not use the old preview SDK response/routing assumptions with these commands.
-- During rollout, quickstart repositories temporarily keep `v2` as their GitHub default for older CLIs. This CLI selects `main`/`v2` explicitly; use `--engine-version 3` for v3 and `--engine-version 2` for maintained v2. Python v3 launches as the explicitly disclosed `3.0.0b1` beta. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- During rollout, quickstart repositories currently keep `v2` as their GitHub default for older CLIs. This CLI selects `main`/`v2` explicitly; use `--engine-version 3` for v3 and `--engine-version 2` for maintained v2. Python v3 launches as the explicitly disclosed `3.0.0b1` beta. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 
 ## [0.2.13] - 2026-12-14

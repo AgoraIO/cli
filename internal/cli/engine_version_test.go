@@ -162,7 +162,7 @@ func TestCLIEngineConfigAndAPIGate(t *testing.T) {
 	if set.exitCode != 0 || !strings.Contains(set.stdout, `"engineVersion":"2"`) {
 		t.Fatal(set.stdout, set.stderr)
 	}
-	blocked := runCLI(t, []string{"convoai", "agent", "list", "--dry-run", "--json"}, cliRunOptions{env: env, workdir: root})
+	blocked := runCLI(t, []string{"convoai", "agent", "list", "--dry-run", "--engine-version", "2", "--json"}, cliRunOptions{env: env, workdir: root})
 	if blocked.exitCode != 1 || !strings.Contains(blocked.stdout, "ENGINE_VERSION_UNSUPPORTED") {
 		t.Fatal(blocked.stdout, blocked.stderr)
 	}
@@ -349,6 +349,74 @@ func TestCLICNDefaultsToV2Scaffold(t *testing.T) {
 			res = runCLI(t, []string{"config", "get", "--json"}, cliRunOptions{env: env})
 			if !strings.Contains(res.stdout, `"engineVersion":"3"`) {
 				t.Fatalf("CN modified global preference: %+v", res)
+			}
+		})
+	}
+}
+
+func TestCLIDirectAPIEngineScope(t *testing.T) {
+	home, root := t.TempDir(), t.TempDir()
+	env := map[string]string{"AGORA_HOME": home, "DO_NOT_TRACK": "1", "AGORA_ENGINE_VERSION": ""}
+	res := runCLI(t, []string{"config", "update", "--engine-version", "2", "--json"}, cliRunOptions{env: env, workdir: root})
+	if res.exitCode != 0 {
+		t.Fatal(res)
+	}
+	base := []string{"convoai", "agent", "list", "--dry-run", "--json"}
+	for _, args := range [][]string{base, append(append([]string{}, base...), "--app-id", testPlatformAppID), append(append([]string{}, base...), "--project", "some-project")} {
+		res = runCLI(t, args, cliRunOptions{env: env, workdir: root})
+		if res.exitCode != 0 {
+			t.Fatalf("saved preference blocked direct API: %+v", res)
+		}
+	}
+	env["AGORA_ENGINE_VERSION"] = "2"
+	res = runCLI(t, base, cliRunOptions{env: env, workdir: root})
+	if res.exitCode != 1 || !strings.Contains(res.stdout, "ENGINE_VERSION_UNSUPPORTED") {
+		t.Fatalf("explicit env2 notblocked: %+v", res)
+	}
+	env["AGORA_ENGINE_VERSION"] = ""
+	if err := writeEngineSelection(root, engineSelection{EngineVersion: "2", Ref: "v2", Region: regionGlobal}); err != nil {
+		t.Fatal(err)
+	}
+	res = runCLI(t, base, cliRunOptions{env: env, workdir: root})
+	if res.exitCode != 1 || !strings.Contains(res.stdout, "ENGINE_VERSION_UNSUPPORTED") {
+		t.Fatalf("recorded2 notblocked: %+v", res)
+	}
+	res = runCLI(t, append(append([]string{}, base...), "--app-id", testPlatformAppID), cliRunOptions{env: env, workdir: root})
+	if res.exitCode != 0 {
+		t.Fatalf("explicit resource inherited unrelated workspace: %+v", res)
+	}
+	selected, found, err := readEngineSelection(root)
+	if err != nil || !found || selected.EngineVersion != "2" {
+		t.Fatal("direct request changed workspace", err)
+	}
+	res = runCLI(t, []string{"config", "get", "--json"}, cliRunOptions{env: env, workdir: root})
+	if !strings.Contains(res.stdout, `"engineVersion":"2"`) {
+		t.Fatalf("changed preference: %+v", res)
+	}
+}
+
+func TestCLICNScenarioSpecificErrors(t *testing.T) {
+	root, home := t.TempDir(), t.TempDir()
+	env := map[string]string{"AGORA_HOME": home, "DO_NOT_TRACK": "1", "AGORA_ENGINE_VERSION": "", "AGORA_API_BASE_URL": "http://127.0.0.1:1"}
+	if err := saveContext(env, projectContext{CurrentRegion: regionCN}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name  string
+		args  []string
+		voice bool
+	}{
+		{"direct", []string{"convoai", "agent", "list", "--dry-run", "--json"}, false},
+		{"platform", []string{"quickstart", "create", "demo", "--template", "go", "--scenario", "platform", "--template-only", "--json"}, false},
+		{"voice", []string{"quickstart", "create", "demo", "--template", "go", "--engine-version", "3", "--template-only", "--json"}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res := runCLI(t, tc.args, cliRunOptions{env: env, workdir: root})
+			if res.exitCode != 1 || !strings.Contains(res.stdout, "ENGINE_VERSION_UNSUPPORTED") {
+				t.Fatalf("wrong rejection: %+v", res)
+			}
+			if strings.Contains(res.stdout, "Use --engine-version 2") != tc.voice {
+				t.Fatalf("misleading advice: %+v", res)
 			}
 		})
 	}

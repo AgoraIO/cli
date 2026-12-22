@@ -97,7 +97,7 @@ func applyRegionalSetupResult(result map[string]any, capability regionCapabiliti
 	if !capability.Area || !capability.ProviderKeys {
 		result["status"] = "setup-required"
 		result["envStatus"] = "region-unsupported"
-	} else if capability.ProviderKeys {
+	} else {
 		result["status"] = "setup-required"
 		result["envStatus"] = "credentials-required"
 	}

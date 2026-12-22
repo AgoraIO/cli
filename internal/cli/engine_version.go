@@ -72,7 +72,10 @@ func (a *App) selectEngine(template quickstartTemplate, ref, region string) (eng
 		version = refVersion
 	}
 	if region == regionCN {
-		if version == "3" || template.Scenario == "platform" {
+		if template.Scenario == "platform" {
+			return engineSelection{}, platformRegionError()
+		}
+		if version == "3" {
 			return engineSelection{}, engineCNError()
 		}
 		// Regional defaults take precedence over a saved global preference.
@@ -110,6 +113,10 @@ func engineCNErrorWithHelp(helpURL string) error {
 		message += " Supported setup guidance: " + helpURL
 	}
 	return &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: message}
+}
+
+func platformRegionError() error {
+	return &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: "Platform and direct API commands require a global Console project."}
 }
 
 func readEngineSelection(root string) (engineSelection, bool, error) {
@@ -164,7 +171,10 @@ func (a *App) checkExistingEngine(root string, template quickstartTemplate, regi
 	// Credential refresh for an existing voice app does not scaffold or migrate it.
 	// Legacy workspaces without metadata stay unclassified; never infer or save v2.
 	if region == regionCN {
-		if template.Scenario == "platform" || (template.Scenario == "voice-agent" && (explicit == "3" || (found && selection.EngineVersion == "3"))) {
+		if template.Scenario == "platform" {
+			return selection, platformRegionError()
+		}
+		if template.Scenario == "voice-agent" && (explicit == "3" || (found && selection.EngineVersion == "3")) {
 			return selection, engineCNError()
 		}
 	}
@@ -187,7 +197,7 @@ func (a *App) requireV3Engine(options convoAIOptions) error {
 		return err
 	}
 	if region == regionCN {
-		return engineCNError()
+		return platformRegionError()
 	}
 	version := explicit
 	// Explicit resource selection avoids inheriting another app's engine choice.
@@ -224,10 +234,7 @@ func (a *App) requireV3Engine(options convoAIOptions) error {
 		}
 	}
 	if region == regionCN {
-		return engineCNError()
-	}
-	if version == "" {
-		version = a.cfg.EngineVersion
+		return platformRegionError()
 	}
 	if version == "2" {
 		return &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: "Direct convoai API commands are V3-only. V2 supports existing onboarding and quickstart workflows. To explicitly manage a global V3 resource, pass --engine-version 3 and its --app-id or --project; this does not upgrade an existing app."}

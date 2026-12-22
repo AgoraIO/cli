@@ -630,9 +630,9 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 	}
 	envStatus := "template-only"
 	envPath := ""
+	layout, hasEnvLayout := template.defaultEnvLayout()
 	if boundProject != nil {
-		layout, ok := template.defaultEnvLayout()
-		if !ok {
+		if !hasEnvLayout {
 			return nil, &cliError{Message: fmt.Sprintf("Quickstart template %q does not define an env target yet.", template.ID), Code: "QUICKSTART_TEMPLATE_ENV_UNSUPPORTED"}
 		}
 		op.beginStage(analyticsStageEnvWrite)
@@ -695,15 +695,14 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 	if engine.EngineVersion != "" {
 		result["engineVersion"] = engine.EngineVersion
 		result["engineSelection"] = engineGuidance(engine, template.Template)
-		result["nextSteps"] = append(setup.NextSteps, "# Engine v"+engine.EngineVersion+" selected. For a separate v2 app: agora init my-v2-agent --template "+template.Template+" --engine-version 2")
+		message := "# Engine v" + engine.EngineVersion + " selected."
+		if engine.EngineVersion == "3" {
+			message += " For a separate v2 app: agora init my-v2-agent --template " + template.Template + " --engine-version 2"
+		}
+		result["nextSteps"] = append(setup.NextSteps, message)
 	}
 	if template.Scenario == "voice-agent" && engine.EngineVersion == "2" && region == regionCN {
-		layout, _ := template.defaultEnvLayout()
-		examplePath := ""
-		if layout.EnvExamplePath != "" {
-			examplePath = filepath.Join(absTarget, filepath.FromSlash(layout.EnvExamplePath))
-		}
-		capability, err := inspectRegionCapabilities(examplePath)
+		capability, err := inspectRegionCapabilities(regionExamplePath(absTarget, layout.EnvExamplePath))
 		if err != nil {
 			return nil, err
 		}

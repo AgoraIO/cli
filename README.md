@@ -441,9 +441,11 @@ Full guide with debug logging, CI tips, completion troubleshooting, and the `--d
 
 ### Maintaining V2 and V3 applications
 
-New Conversational AI quickstarts default to v3 on `main`; maintained v2 is
-available on `v2`. Unsupported configured regions stop with actionable guidance. First-time interactive init
-offers a choice (Enter selects V3) and remembers it after successful setup.
+New global Conversational AI quickstarts default to v3 on `main`; maintained v2
+is available on `v2`. Projects in other Console regions default to v2; v3
+requires a global Console project. Requests for unavailable v3 operations fail with guidance.
+Eligible first-time interactive global init offers a choice (Enter selects V3)
+and remembers it after successful setup.
 Version guidance is also included in non-interactive and JSON output.
 
 ```sh

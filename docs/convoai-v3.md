@@ -161,7 +161,7 @@ check authorization, provider/model availability, quotas or runtime behavior.
 
 ## Platform quickstarts
 
-The `platform` scenario is available for Go, Python and Next.js. Conversational AI Next.js quickstarts require Node.js 22 or later. The CLI selects the v3 branch explicitly, independently of the repository default:
+The `platform` scenario is available for Go, Python and Next.js. Conversational AI Next.js quickstarts require Node.js 22 or later. The CLI selects main (v3) explicitly, independently of the repository default:
 
 ```sh
 agora quickstart create demo --template go --scenario platform --template-only
