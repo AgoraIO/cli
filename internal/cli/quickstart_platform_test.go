@@ -139,7 +139,7 @@ func TestPlatformMissingAndEscapingLayout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := quickstartAppRoot(t.TempDir(), template); err == nil || !strings.Contains(err.Error(), "--ref v3") {
+	if _, err := quickstartAppRoot(t.TempDir(), template); err == nil || !strings.Contains(err.Error(), "--ref main") {
 		t.Fatal(err)
 	}
 	root := t.TempDir()

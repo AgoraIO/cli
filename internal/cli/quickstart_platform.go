@@ -44,7 +44,7 @@ func appendPlatformQuickstarts(templates []quickstartTemplate) []quickstartTempl
 }
 
 func platformLayoutError() error {
-	return &cliError{Code: "QUICKSTART_PLATFORM_LAYOUT", Message: "The selected checkout does not contain a valid platform/ app for this template. Retry with --scenario platform --ref v3, or verify the upstream ref. RTC files were not used."}
+	return &cliError{Code: "QUICKSTART_PLATFORM_LAYOUT", Message: "The selected checkout does not contain a valid platform/ app for this template. Retry with --scenario platform --ref main, or verify the upstream ref. RTC files were not used."}
 }
 
 // Resolve once at the boundary, accepting checkout root or the app itself.
