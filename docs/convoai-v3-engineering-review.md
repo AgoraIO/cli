@@ -31,3 +31,9 @@ Other OS/architecture installation combinations are covered by the hosted npm ma
 Go, Python and Next.js main readiness was confirmed by their owner, including published SDK pins and live start/stop. Android main now pins Python 3.0.0b1 at bbb28dc; Android device testing is not claimed here. Use explicit refs while upstream default branches remain v2.
 
 The repository's npm publication variable could not be confirmed by the API lookup (404). Before an authorized tag release, the release owner must configure NPM_PUBLISH_ENABLED=true and publisher credentials, verify exact-version installation, then deliberately promote a stable wrapper from next to latest. These are release execution steps, not evidence that packages were published by this review.
+
+## Recipe version support added to this release
+
+The owner expanded release scope to include version-aware recipes. Additive schema-version-1 cli.engineVersions metadata declares exact refs and optional per-version env/setup overrides. Selection is deterministic across CLI and MCP; incompatible selections are rejected before project mutation, legacy recipes retain their existing behavior, and engine metadata is local to the created app. No script from the catalog is executed by setup.
+
+Local Git/catalog/BFF integration tests verify both branches, JSON output, metadata, env overrides, precedence, conflicts and preservation. Production catalog adoption and recipe runtime compatibility remain the recipe owners’ handoff; fixture tests do not establish live readiness of any particular recipe.

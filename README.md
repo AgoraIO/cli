@@ -221,6 +221,9 @@ Lists and inspects the official recipes published by `recipes.agora.io`. Use
 `recipes list --type all|ai|rtc` to discover slugs and `recipes show <slug>` to
 inspect the repository, recipe document, and optional CLI initialization
 metadata. Recipe discovery is read-only; `init --recipe` performs the clone.
+Recipes declaring engine versions support `--engine-version 2|3` with verified
+refs and per-version setup instructions. Legacy recipes keep their no-selector
+workflow. See [recipe version selection](docs/recipe-engine-versions.md).
 
 ### `quickstart`
 

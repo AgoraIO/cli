@@ -318,8 +318,9 @@ new-app preference, regional compatibility guards, local `.agora/engine.json` me
 recovery guidance. First eligible interactive global init defaults to V3; later
 runs use the remembered selection. Existing unversioned apps are not inferred
 from SDK versions or migrated. Platform/direct API commands require global V3.
-Recipes retain their previous workflow; their version-aware catalog integration
-is not implemented. CLI help and automation guidance document these boundaries.
+Recipes support optional catalog-declared engine versions, refs and per-version
+env/setup metadata. Legacy recipes retain their no-selector workflow. Production
+catalog adoption requires per-recipe owner verification; see #114. CLI help and automation guidance document these boundaries.
 
 This changes the default branch for new global Conversational AI scaffolds to
 main (V3), with v2 as the maintained legacy branch. Upstream main must be updated

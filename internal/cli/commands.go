@@ -551,7 +551,7 @@ func (a *App) buildConfigCommand() *cobra.Command {
 			return renderResult(cmd, "config update", next)
 		},
 	}
-	update.Flags().StringVar(&engineDefault, "engine-version", "auto", "default for new supported quickstarts: auto, 2 or 3; existing apps unchanged")
+	update.Flags().StringVar(&engineDefault, "engine-version", "auto", "default for new supported quickstarts and recipes: auto, 2 or 3; existing apps unchanged")
 	update.Flags().BoolVar(&telemetryEnabled, "telemetry-enabled", false, "persist telemetry preference; use --telemetry-enabled=false to disable")
 	update.Flags().BoolVar(&browserAutoOpen, "browser-auto-open", false, "persist browser auto-open preference; use --browser-auto-open=false to disable")
 	update.Flags().StringVar(&cfg.LogLevel, "log-level", cfg.LogLevel, "persist default log level")

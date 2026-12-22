@@ -88,10 +88,7 @@ Use --feature to specify which features to enable on a newly created project (re
 				}
 				templateID = selected
 			}
-			if recipeID != "" && (a.rootEngineVersion != "" || strings.TrimSpace(a.env["AGORA_ENGINE_VERSION"]) != "") {
-				return &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: "Recipes do not yet declare engine-version compatibility. Omit --engine-version to preserve the recipe workflow, or use --template with an explicit engine version."}
-			}
-			if recipeID != "" && (scenario != "" || ref != "") {
+			if recipeID != "" && scenario != "" {
 				return &cliError{Message: "--scenario is only valid with a quickstart template.", Code: "INIT_SOURCE_CONFLICT"}
 			}
 			targetDir := dir
@@ -117,7 +114,7 @@ Use --feature to specify which features to enable on a newly created project (re
 				if recipeErr != nil {
 					return recipeErr
 				}
-				result, err = a.initRecipeProject(args[0], targetDir, recipe, existingProject, features, rtmDataCenter, newProject, promptForReuse, cmd.ErrOrStderr(), os.Stdin, progress, op)
+				result, err = a.initRecipeProject(args[0], targetDir, recipe, existingProject, features, rtmDataCenter, newProject, promptForReuse, cmd.ErrOrStderr(), os.Stdin, progress, op, ref)
 			} else {
 				template, selectErr := selectQuickstartDefinition(templateID, scenario)
 				if selectErr != nil {
@@ -163,7 +160,7 @@ Use --feature to specify which features to enable on a newly created project (re
 	cmd.Flags().StringVar(&templateID, "template", "", "quickstart template ID to use")
 	a.instrumentAnalytics(cmd, "init")
 	cmd.Flags().StringVar(&recipeID, "recipe", "", "official Agora recipe slug (run agora recipes list to discover slugs)")
-	cmd.Flags().StringVar(&ref, "ref", "", "quickstart git ref; use v3 for Platform before upstream merge")
+	cmd.Flags().StringVar(&ref, "ref", "", "git ref; recipes require a declared engine-version ref")
 	cmd.Flags().StringVar(&scenario, "scenario", "", "quickstart scenario; omitted selects the template default")
 	cmd.Flags().StringVar(&dir, "dir", "", "target directory for the cloned quickstart; defaults to <name>")
 	cmd.Flags().StringVar(&existingProject, "project", "", "existing project ID or exact project name to bind to")

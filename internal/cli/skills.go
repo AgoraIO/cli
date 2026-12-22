@@ -39,7 +39,7 @@ func skillsCatalog() []skill {
 			Tags:        []string{"platform", "convoai", "v3", "init"},
 			Steps: []string{
 				"agora login",
-				"agora init my-platform --template nextjs --scenario platform --ref v3 --project my-project --json",
+				"agora init my-platform --template nextjs --scenario platform --ref main --project my-project --json",
 				"Configure server-only AGORA_CUSTOMER_ID and AGORA_CUSTOMER_SECRET if envStatus is credentials-required.",
 				"Run the returned nextSteps from the platform/ directory; do not use root RTC env files.",
 			},

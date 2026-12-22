@@ -45,10 +45,11 @@ type recipeDetail struct {
 }
 
 type recipeCLIConfig struct {
-	ProjectType    string       `json:"projectType"`
-	Env            recipeCLIEnv `json:"env"`
-	InstallCommand string       `json:"installCommand"`
-	RunCommand     string       `json:"runCommand"`
+	EngineVersions map[string]recipeEngineConfig `json:"engineVersions,omitempty"`
+	ProjectType    string                        `json:"projectType"`
+	Env            recipeCLIEnv                  `json:"env"`
+	InstallCommand string                        `json:"installCommand"`
+	RunCommand     string                        `json:"runCommand"`
 }
 
 type recipeCLIEnv struct {
@@ -219,10 +220,25 @@ func (a *App) getRecipe(slug string) (recipeDetail, error) {
 	return response.Recipe, nil
 }
 
-func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, existingProject string, features []string, rtmDataCenter string, newProject bool, promptForReuse bool, promptOut io.Writer, promptIn io.Reader, progress progressEmitter, op *analyticsOperation) (map[string]any, error) {
+func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, existingProject string, features []string, rtmDataCenter string, newProject bool, promptForReuse bool, promptOut io.Writer, promptIn io.Reader, progress progressEmitter, op *analyticsOperation, refs ...string) (map[string]any, error) {
 	op.source("recipe", recipe.Slug)
 	if err := validateRecipeCLIConfig(recipe.CLI); err != nil {
 		return nil, err
+	}
+	region, err := a.engineRegion()
+	if err != nil {
+		return nil, err
+	}
+	ref := ""
+	if len(refs) > 0 {
+		ref = refs[0]
+	}
+	recipe, engine, err := a.selectRecipeEngine(recipe, ref, region)
+	if err != nil {
+		return nil, err
+	}
+	if engine.EngineVersion != "" {
+		progress.emit("engine:selected", "Using recipe engine v"+engine.EngineVersion, recipeEngineGuidance(engine, recipe.Slug))
 	}
 	op.beginStage(analyticsStageLocalValidate)
 	absTarget, err := resolveScaffoldTarget(targetDir)
@@ -240,8 +256,14 @@ func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, exi
 	if err != nil {
 		return nil, err
 	}
+	if engine.EngineVersion != "" {
+		if resolution.target.region == regionCN {
+			return nil, engineCNError()
+		}
+		engine.Region = resolution.target.region
+	}
 	op.beginStage(analyticsStageClone)
-	if err := cloneScaffoldRepo(recipe.MainRepoURL, absTarget, "", progress); err != nil {
+	if err := cloneScaffoldRepo(recipe.MainRepoURL, absTarget, engine.Ref, progress); err != nil {
 		return nil, err
 	}
 
@@ -268,6 +290,9 @@ func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, exi
 	binding.EnvPath = envPath
 	written := []string{envPath, filepath.ToSlash(filepath.Join(localAgoraDirName, localProjectFileName))}
 	nextSteps := []string{"cd " + filepath.Base(absTarget)}
+	if engine.EngineVersion != "" {
+		nextSteps = append(nextSteps, "# Using recipe v"+engine.EngineVersion+" at ref "+engine.Ref+". For a new app, use --engine-version 2 or 3 only when declared by agora recipes show "+recipe.Slug+".")
+	}
 	if recipe.CLI.InstallCommand != "" {
 		nextSteps = append(nextSteps, recipe.CLI.InstallCommand)
 	}
@@ -277,6 +302,12 @@ func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, exi
 	op.beginStage(analyticsStageBindingWrite)
 	if err := writeLocalProjectBinding(absTarget, binding); err != nil {
 		return nil, cleanupFailedScaffold(absTarget, "write .agora project metadata", err)
+	}
+	if err := writeEngineSelection(absTarget, engine); err != nil {
+		return nil, cleanupFailedScaffold(absTarget, "write engine metadata", err)
+	}
+	if engine.EngineVersion != "" {
+		written = append(written, engineSelectionPath)
 	}
 	sort.Strings(written)
 	op.beginStage(analyticsStageContextWrite)
@@ -308,6 +339,11 @@ func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, exi
 		"status":                 "ready",
 		"title":                  recipe.Title,
 		"written":                written,
+	}
+	if engine.EngineVersion != "" {
+		result["engineVersion"] = engine.EngineVersion
+		result["ref"] = engine.Ref
+		result["engineSelection"] = recipeEngineGuidance(engine, recipe.Slug)
 	}
 	if resolution.createdRTMDataCenter != "" {
 		result["rtmDataCenter"] = resolution.createdRTMDataCenter
@@ -351,7 +387,7 @@ func validateRecipeCLIConfig(config *recipeCLIConfig) error {
 			return invalidRecipeResponse(label + " must be a relative path inside the recipe")
 		}
 	}
-	return nil
+	return validateRecipeEngineVersions(config)
 }
 
 func validateRecipeSchema(version int) error {

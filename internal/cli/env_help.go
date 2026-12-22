@@ -49,7 +49,7 @@ func agoraEnvCatalog() []agoraEnvVar {
 		{Name: "AGORA_PRODUCT_DOCS_URL", Category: "endpoints", Description: "Override the URL used by `agora open --target product-docs`."},
 		{Name: "AGORA_RECIPES_BASE_URL", Category: "endpoints", Description: "Override the versioned Agora recipes API base URL for staging and integration tests.", Default: "https://recipes.agora.io/api/v1"},
 		{Name: "AGORA_QUICKSTART_<TEMPLATE>_REPO_URL", Category: "endpoints", Description: "Override the clone URL for a specific quickstart template (e.g. AGORA_QUICKSTART_NEXTJS_REPO_URL). Used for workshops, internal forks, and integration tests; everyday users do not set this.", Effect: "https:// | ssh:// | git:// | file:// | git@host:path | absolute local path"},
-		{Name: "AGORA_ENGINE_VERSION", Category: "convoai", Description: "Engine selection for new quickstarts and direct API gating; --engine-version takes precedence. Does not migrate existing apps.", Effect: "2 | 3"},
+		{Name: "AGORA_ENGINE_VERSION", Category: "convoai", Description: "Engine selection for new quickstarts, version-aware recipes and direct API gating; --engine-version takes precedence. Does not migrate existing apps.", Effect: "2 | 3"},
 		// Conversational AI Platform credentials (never emitted as values).
 		{Name: "AGORA_APP_ID", Category: "convoai", Description: "Platform App ID; --app-id or --project takes precedence."},
 		{Name: "AGORA_CUSTOMER_ID", Category: "convoai", Description: "REST Basic authentication customer ID; requires AGORA_CUSTOMER_SECRET."},

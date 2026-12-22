@@ -628,10 +628,7 @@ func (a *App) dispatchMCPTool(name string, args map[string]any, progress progres
 			return nil, &cliError{Message: "init source is required; pass template or recipe.", Code: "INIT_SOURCE_REQUIRED"}
 		}
 		scenario := stringArg(args, "scenario")
-		if recipeID != "" && (a.rootEngineVersion != "" || strings.TrimSpace(a.env["AGORA_ENGINE_VERSION"]) != "") {
-			return nil, &cliError{Code: "ENGINE_VERSION_UNSUPPORTED", Message: "Recipe engine-version metadata is unavailable. Omit the version override or use a versioned quickstart template."}
-		}
-		if recipeID != "" && (scenario != "" || stringArg(args, "ref") != "") {
+		if recipeID != "" && scenario != "" {
 			return nil, &cliError{Message: "scenario is only valid with a quickstart template.", Code: "INIT_SOURCE_CONFLICT"}
 		}
 		// CRITICAL: when serving over stdio, os.Stdin is the JSON-RPC
@@ -647,7 +644,7 @@ func (a *App) dispatchMCPTool(name string, args map[string]any, progress progres
 			if err != nil {
 				return nil, err
 			}
-			return a.initRecipeProject(name, targetDir, recipe, stringArg(args, "project"), stringSliceArg(args, "features"), stringArg(args, "rtmDataCenter"), boolArg(args, "newProject", false), false, &promptOut, bytes.NewReader(nil), progress, op)
+			return a.initRecipeProject(name, targetDir, recipe, stringArg(args, "project"), stringSliceArg(args, "features"), stringArg(args, "rtmDataCenter"), boolArg(args, "newProject", false), false, &promptOut, bytes.NewReader(nil), progress, op, stringArg(args, "ref"))
 		}
 		template, err := selectQuickstartDefinition(templateID, scenario)
 		if err != nil {

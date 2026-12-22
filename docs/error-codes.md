@@ -155,4 +155,4 @@ Common API error codes are not enumerated here because they may evolve independe
 | `CONVOAI_INVALID_RESPONSE` | 1 | Success response violates the pinned schema. | Retain request ID; inspect state and report contract mismatch. |
 | `CONVOAI_API_ERROR` | 1 | Platform rejected the request. | Use HTTP status and request ID; 412 requires re-read/new ETag; 409 requires conflict inspection. |
 | `CONVOAI_MIGRATION_UNAVAILABLE` | 1 | Engineering converter has no available integration interface. | Preserve originals, obtain approved converter, validate its output with `--dry-run`. |
-| `QUICKSTART_PLATFORM_LAYOUT` | 1 | Nested Platform app is missing, invalid or unsafe. | Select supported template and `--ref v3`; verify markers and env.example, remove symlink escapes. |
+| `QUICKSTART_PLATFORM_LAYOUT` | 1 | Nested Platform app is missing, invalid or unsafe. | Select supported template and `--ref main`; verify markers and env.example, remove symlink escapes. |

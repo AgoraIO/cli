@@ -86,7 +86,7 @@ Update persisted CLI defaults
 |------|------|---------|-------------|
 | `--browser-auto-open` | `bool` | — | persist browser auto-open preference; use --browser-auto-open=false to disable |
 | `--debug` | `bool` | — | persist the --debug preference (echo structured logs to stderr); use --debug=false to disable |
-| `--engine-version` | `string` | `auto` | default for new supported quickstarts: auto, 2 or 3; existing apps unchanged |
+| `--engine-version` | `string` | `auto` | default for new supported quickstarts and recipes: auto, 2 or 3; existing apps unchanged |
 | `--log-level` | `string` | `info` | persist default log level |
 | `--output` | `output` | `pretty` | persist default output mode (pretty or json) |
 | `--telemetry-enabled` | `bool` | — | persist telemetry preference; use --telemetry-enabled=false to disable |
@@ -502,7 +502,7 @@ Create a project and initialize an official quickstart or recipe
 | `--new-project` | `bool` | — | always create a new Agora project instead of reusing an existing one |
 | `--project` | `string` | — | existing project ID or exact project name to bind to |
 | `--recipe` | `string` | — | official Agora recipe slug (run agora recipes list to discover slugs) |
-| `--ref` | `string` | — | quickstart git ref; use v3 for Platform before upstream merge |
+| `--ref` | `string` | — | git ref; recipes require a declared engine-version ref |
 | `--rtm-data-center` | `string` | — | RTM data center to configure when rtm is enabled on a newly created project (CN, NA, EU, or AP); defaults to NA |
 | `--scenario` | `string` | — | quickstart scenario; omitted selects the template default |
 | `--template` | `string` | — | quickstart template ID to use |

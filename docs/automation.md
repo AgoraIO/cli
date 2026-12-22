@@ -1380,26 +1380,22 @@ exit 1 with `CONVOAI_API_ERROR` and HTTP status (403 access/data-policy denial,
 `--engine-version 2|3` is a per-operation override; `AGORA_ENGINE_VERSION` is the
 headless equivalent. `agora config update --engine-version auto|2|3` sets the
 new-global-app default. Explicit flags take precedence over the environment;
-explicit maintained `--ref v2`/`--ref v3` also select a version and conflicting
+explicit maintained `--ref v2`/`--ref main` also select a version and conflicting
 flags fail. Otherwise the persisted default applies, then the regional default.
 Unsupported configured regions fail before Conversational AI setup or v3 API
 requests. Selecting v2 is not proof of regional routing/provider compatibility.
 No geolocation is used.
 
-New V3 quickstarts clone `main`; V2 clones `v2` in the same repository. Until V3
-lands on main, use `--ref v3` explicitly. Custom refs remain supported; their
+New V3 quickstarts clone `main`; V2 clones `v2` in the same repository. Go, Python
+and Next.js main acceptance is confirmed; name `--ref main` explicitly. Custom refs remain supported; their
 compatibility is the caller's responsibility. The selector does not rewrite
 SDK dependencies or provider configuration. It does not apply to RTC video-call
 or version-unaware recipes. Existing recipe behavior is retained when no selector
 is supplied.
 
-On the first global interactive `init` with no version/ref/default, Enter selects
-V3; V2 is available. A successful defaulted global init remembers the selection
-in CLI config. Non-interactive init never prompts and remembers its resolved
-default after success. One-off flags/env/ref choices do not change that default.
-Platform is inherently V3 and does not show a V2 choice. Unsupported regions show no version prompt and return an actionable error.
+First-use preference saving applies only to global voice-agent or Platform quickstart init with no explicit flag, environment version, ref or saved default. Only interactive voice-agent setup prompts (Enter selects v3); JSON/CI and Platform setup do not prompt. The resolved default is saved only after successful eligible setup. Explicit choices and recipe setup never save a new global preference. Unsupported regions fail without a version prompt.
 
-Successful Conversational AI `init`/`quickstart create` results include
+Successful Conversational AI quickstart `init`/`quickstart create` results include
 `engineVersion`, `ref`, and `engineSelection` with `engineVersion`, `ref`, `region`,
 `scope`, `message`, `v2Command`, and `defaultCommand`. `v2Command` includes the selected template. The existing NDJSON
 progress stream includes `engine:selected` before cloning so failures after
@@ -1419,3 +1415,12 @@ remains inspectable independently of the selected engine.
 MCP `agora.init`, `agora.quickstart.create` and `agora.quickstart.env_write` accept
 an optional string `engineVersion` with the same checks. Per-call choices do not
 leak to later MCP calls. MCP never prompts or saves an interactive preference.
+
+### Recipe engine version metadata
+
+Recipe details can declare `cli.engineVersions` for supported v2/v3 refs and
+optional env/install/run overrides. Version-aware recipe init uses flag, env,
+declared ref, saved preference, then declared v3 (otherwise v2), in that order.
+Conflicts fail before cloning; successful init records `.agora/engine.json` and
+returns engine selection guidance. Legacy recipes without metadata retain their
+no-selector behavior. See [catalog contract](recipe-engine-versions.md).

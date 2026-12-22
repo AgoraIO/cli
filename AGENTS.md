@@ -262,5 +262,6 @@ New supported quickstarts use v3/main; v2 is explicitly available on v2.
 CN Conversational AI scaffolding/env setup is blocked until owners verify regional
 endpoints and providers; selecting the v2 branch alone does not configure routing. Respect explicit overrides and
 `.agora/engine.json`; never infer legacy app versions or migrate code during env
-writes. Recipes retain their existing behavior and do not yet accept version
-selection. Maintain JSON-only stdout and the engineSelection guidance fields.
+writes. Recipes with catalog `cli.engineVersions` support deterministic version/ref
+selection and per-version env/setup metadata. Legacy recipes keep their no-selector
+behavior. See `docs/recipe-engine-versions.md`. Maintain JSON-only stdout and the engineSelection guidance fields.
