@@ -15,6 +15,8 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 - Support native npm installation and in-place global npm upgrades. ([#91](https://github.com/AgoraIO/cli/pull/91))
 
 ### Fixed
@@ -34,9 +36,9 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 - Add V2/V3 quickstart selection with `--engine-version`, `AGORA_ENGINE_VERSION`, remembered global defaults, regional compatibility guards, local app metadata and machine-readable recovery guidance. V3 uses main and maintained V2 uses v2; existing apps are not migrated. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
-- Add `agora convoai` with the 36 operations in the V3 Platform API contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors.
-- Add the nested `platform` quickstart scenario for Go, Python and Next.js, server-only REST credentials, and `init --ref`. Existing voice-agent scenarios, RTC layouts, Android and recipes remain supported.
-- Add V3 examples, migration guidance and an offline OpenAPI schema command. `convoai migrate` reports that migration is not yet available and leaves existing files unchanged.
+- Add `agora convoai` with the 36 operations in the V3 Platform API contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Add the nested `platform` quickstart scenario for Go, Python and Next.js, server-only REST credentials, and `init --ref`. Existing voice-agent scenarios, RTC layouts, Android and recipes remain supported. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Add V3 examples, migration guidance and an offline OpenAPI schema command. `convoai migrate` reports that migration is not yet available and leaves existing files unchanged. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 ### Compatibility
 
@@ -465,7 +467,8 @@ Set `AGORA_ALLOW_UPGRADE_IN_CI=1` only when a CI job intentionally needs to muta
 - Support machine-readable JSON output for automation and agent workflows.
 - Ship automated release packaging through GoReleaser, including cross-platform archives, Linux packages, Homebrew, Scoop, npm wrapper packages, Docker images, and install scripts.
 
-[Unreleased]: https://github.com/AgoraIO/cli/compare/v0.2.13...HEAD
+[Unreleased]: https://github.com/AgoraIO/cli/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/AgoraIO/cli/compare/v0.2.13...v0.3.0
 [0.2.13]: https://github.com/AgoraIO/cli/compare/v0.2.12...v0.2.13
 [0.2.12]: https://github.com/AgoraIO/cli/compare/v0.2.11...v0.2.12
 [0.2.11]: https://github.com/AgoraIO/cli/compare/v0.2.10...v0.2.11
