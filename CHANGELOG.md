@@ -15,6 +15,8 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 - Support native npm installation and in-place global npm upgrades. ([#91](https://github.com/AgoraIO/cli/pull/91))
 
 ### Fixed
@@ -465,7 +467,8 @@ Set `AGORA_ALLOW_UPGRADE_IN_CI=1` only when a CI job intentionally needs to muta
 - Support machine-readable JSON output for automation and agent workflows.
 - Ship automated release packaging through GoReleaser, including cross-platform archives, Linux packages, Homebrew, Scoop, npm wrapper packages, Docker images, and install scripts.
 
-[Unreleased]: https://github.com/AgoraIO/cli/compare/v0.2.13...HEAD
+[Unreleased]: https://github.com/AgoraIO/cli/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/AgoraIO/cli/compare/v0.2.13...v0.3.0
 [0.2.13]: https://github.com/AgoraIO/cli/compare/v0.2.12...v0.2.13
 [0.2.12]: https://github.com/AgoraIO/cli/compare/v0.2.11...v0.2.12
 [0.2.11]: https://github.com/AgoraIO/cli/compare/v0.2.10...v0.2.11
