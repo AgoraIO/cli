@@ -33,11 +33,11 @@ commands for compatibility. For example:
 
 This example is the value added inside `cli`; paths and commands must come from
 the selected recipe, not from this example. An env override replaces the complete
-env block. Metadata is supported for AI recipes. Version-aware recipe setup remains
-blocked for CN until a regional recipe contract is available; official v2 quickstarts
-have a separate regional setup. Do not add metadata until its refs,
+env block. Metadata is supported for AI recipes. Where v3 is unavailable, version-aware recipes
+select their declared v2 variant and configure the area for the project's Console
+region. Some regions need your own LLM and TTS keys. Do not add metadata until its refs,
 SDK version, env contract and setup commands are verified. Version declaration
-does not establish regional support; never silently route CN traffic globally.
+does not establish regional support; never silently route traffic to another Console region.
 
 ## Selection and automation
 

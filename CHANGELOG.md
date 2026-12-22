@@ -39,7 +39,7 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ### Compatibility
 
-- New global Conversational AI scaffolds now explicitly select V3/main; use `--engine-version 2` to select the maintained V2 branch. This changes the default for new scaffolds, not existing applications. Direct API management and Platform require v3. CN quickstart init/create/env writes support v2 and default to v2; Platform and direct v3 API operations remain blocked. Credential-only env writes remain available for existing CN quickstarts recorded as v2 or without engine metadata. Unrecorded apps are not classified as v2, and env writes do not migrate engine versions, SDKs or routing. Explicit or recorded v3 remains blocked.
+- New global Conversational AI scaffolds select v3/main; use `--engine-version 2` for maintained v2. Other supported Console regions default to v2 where v3 is unavailable. Setup and env writes align the runtime area with the project's Console region without relabeling existing apps or changing SDK versions. Some regions require your own LLM/TTS keys; provider key values are never written by the CLI. Platform and direct API management require v3.
 
 - These are additive CLI commands. V3 application migration separates persistent `agent_id` from `agent_session_id`, uses the GA `/v1/projects` routes, lowercase session statuses, HTTP 201 session creation and colon session actions. Do not use the old preview SDK response/routing assumptions with these commands.
 - During rollout, quickstart repositories temporarily keep `v2` as their GitHub default for older CLIs. This CLI selects `main`/`v2` explicitly; use `--engine-version 3` for v3 and `--engine-version 2` for maintained v2. Python v3 launches as the explicitly disclosed `3.0.0b1` beta. ([#101](https://github.com/AgoraIO/cli/pull/101))
@@ -71,12 +71,12 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [0.2.11] - 2026-11-29
 
-Global usage telemetry is enabled by default in official release builds. CN telemetry defaults to off. Use `agora telemetry disable` to opt out. In this release, some Global project and init events can include Agora App IDs. See the [telemetry documentation](https://agoraio.github.io/cli/telemetry.html) ([#81](https://github.com/AgoraIO/cli/pull/81)).
+Global usage telemetry is enabled by default in official release builds. Telemetry defaults to off in the other Console region. Use `agora telemetry disable` to opt out. In this release, some Global project and init events can include Agora App IDs. See the [telemetry documentation](https://agoraio.github.io/cli/telemetry.html) ([#81](https://github.com/AgoraIO/cli/pull/81)).
 
 ### Added
 
 - Report `savedPreference`, `transportConfigured`, and `captureActive` in telemetry status output. `enabled` continues to reflect runtime opt-outs ([#76](https://github.com/AgoraIO/cli/pull/76)).
-- Add per-region usage capture modes (`off`, `aggregate`, `full`). Global keeps `full`. CN defaults to `off`, uses only its own collector (`AGORA_TELEMETRY_CN_URL`, `AGORA_TELEMETRY_CN_MODE`), and never falls back to the global collector. Telemetry status now reports `region` and `captureMode`, and `captureActive` is false whenever the effective mode is `off`. Capture is also off when the local CLI context cannot be read ([#82](https://github.com/AgoraIO/cli/pull/82)).
+- Add per-region usage capture modes (`off`, `aggregate`, `full`). Global keeps `full`. The other Console region defaults to `off`, uses only its own collector (`AGORA_TELEMETRY_CN_URL`, `AGORA_TELEMETRY_CN_MODE`), and never falls back to the global collector. Telemetry status now reports `region` and `captureMode`, and `captureActive` is false whenever the effective mode is `off`. Capture is also off when the local CLI context cannot be read ([#82](https://github.com/AgoraIO/cli/pull/82)).
 
 ### Changed
 

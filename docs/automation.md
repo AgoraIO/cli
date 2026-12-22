@@ -1193,7 +1193,7 @@ The `telemetry` result reports these fields:
 - `savedPreference` is the configured telemetry preference.
 - `enabled` combines the preference and runtime opt-outs.
 - `region` is the control-plane region an operation starting now would report under: `global`, `cn`, or `unknown` when the local CLI context cannot be read.
-- `transportConfigured` indicates whether a valid collector URL is configured for that region. The global and CN collectors are configured separately.
+- `transportConfigured` indicates whether a valid collector URL is configured for that region. Collectors for each Console region are configured separately.
 - `captureMode` is the effective capture mode for that region: `off`, `aggregate` (no persistent installation ID), or `full`. It is `off` when `enabled` is false, `transportConfigured` is false, the region's configured mode is `off`, or `region` is `unknown`.
 - `captureActive` is true exactly when `captureMode` is not `off`.
 
@@ -1382,12 +1382,14 @@ headless equivalent. `agora config update --engine-version auto|2|3` sets the
 new-global-app default. Explicit flags take precedence over the environment;
 explicit maintained `--ref v2`/`--ref main` also select a version and conflicting
 flags fail. Otherwise the persisted default applies, then the regional default.
-CN quickstart init/create/env writes support v2, with v2 as the new CN app
-default. Platform and direct v3 API requests remain blocked.
-Credential-only env writes remain allowed for existing CN quickstarts recorded as
-v2 or lacking engine metadata; missing metadata is not interpreted as v2. These
-writes do not change engine versions, SDKs or routing. Explicit or recorded v3
-remains blocked. Selecting v2 is not proof of regional routing/provider compatibility.
+Setup uses the project's Console region. Where v3 is unavailable, quickstarts
+and recipes declaring v2 can use v2; explicit/recorded v3 and Platform remain
+blocked. Setup and env writes set `AGORA_AREA=CN` for the `cn` context; global
+resets a previous `CN` area to `US`, otherwise preserving the example area.
+Existing unrecorded apps are not relabeled and SDK versions are unchanged.
+Some regions require provider credentials (`LLM_API_KEY`, `TTS_API_KEY`); the CLI
+never writes their values and reports `envStatus: credentials-required` with guidance.
+Template-only setup writes no env file and returns manual setup guidance.
 No geolocation is used.
 
 New V3 quickstarts clone `main`; V2 clones `v2` in the same repository. The legacy quickstart alias `--ref v3` resolves to `main` before cloning and metadata writes. Platform is v3-only and ignores a saved v2 default; explicit flag/environment v2 or `--ref v2` still fails. Recipe refs are used exactly as declared by their catalog, without alias rewriting. Go, Python

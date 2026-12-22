@@ -257,7 +257,7 @@ func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, exi
 		return nil, err
 	}
 	if engine.EngineVersion != "" {
-		if resolution.target.region == regionCN {
+		if resolution.target.region == regionCN && engine.EngineVersion == "3" {
 			return nil, engineCNError()
 		}
 		engine.Region = resolution.target.region
@@ -287,11 +287,19 @@ func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, exi
 	if err != nil {
 		return nil, cleanupFailedScaffold(absTarget, "configure recipe env", err)
 	}
+	if engine.EngineVersion != "" {
+		if err := syncQuickstartRegion(filepath.Join(absTarget, filepath.FromSlash(recipe.CLI.Env.TargetPath)), target.region); err != nil {
+			return nil, cleanupFailedScaffold(absTarget, "configure recipe region", err)
+		}
+	}
 	binding.EnvPath = envPath
 	written := []string{envPath, filepath.ToSlash(filepath.Join(localAgoraDirName, localProjectFileName))}
 	nextSteps := []string{"cd " + filepath.Base(absTarget)}
 	if engine.EngineVersion != "" {
 		nextSteps = append(nextSteps, "# Using recipe v"+engine.EngineVersion+" at ref "+engine.Ref+". For a new app, use --engine-version 2 or 3 only when declared by agora recipes show "+recipe.Slug+".")
+	}
+	if engine.EngineVersion == "2" && target.region == regionCN {
+		nextSteps = append(nextSteps, regionalProviderGuidance)
 	}
 	if recipe.CLI.InstallCommand != "" {
 		nextSteps = append(nextSteps, recipe.CLI.InstallCommand)
@@ -344,6 +352,10 @@ func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, exi
 		result["engineVersion"] = engine.EngineVersion
 		result["ref"] = engine.Ref
 		result["engineSelection"] = recipeEngineGuidance(engine, recipe.Slug)
+	}
+	if engine.EngineVersion == "2" && target.region == regionCN {
+		result["status"] = "setup-required"
+		result["envStatus"] = "credentials-required"
 	}
 	if resolution.createdRTMDataCenter != "" {
 		result["rtmDataCenter"] = resolution.createdRTMDataCenter

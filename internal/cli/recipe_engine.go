@@ -43,9 +43,6 @@ func (a *App) selectRecipeEngine(recipe recipeDetail, ref, region string) (recip
 	if recipe.Type != "ai" {
 		return recipe, selection, invalidRecipeResponse("engineVersions is supported only for ai recipes")
 	}
-	if recipe.Type == "ai" && region == regionCN {
-		return recipe, selection, engineCNError()
-	}
 	refVersion := ""
 	if ref != "" {
 		for v, variant := range variants {
@@ -62,6 +59,14 @@ func (a *App) selectRecipeEngine(recipe recipeDetail, ref, region string) (recip
 	}
 	if version == "" {
 		version = refVersion
+	}
+	if region == regionCN {
+		if version == "3" {
+			return recipe, selection, engineCNError()
+		}
+		if version == "" {
+			version = "2"
+		}
 	}
 	if version == "" && engineVersionValid(a.cfg.EngineVersion) {
 		version = a.cfg.EngineVersion

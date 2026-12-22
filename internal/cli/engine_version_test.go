@@ -272,7 +272,7 @@ func TestEngineCNHelpGuidance(t *testing.T) {
 	for _, link := range []string{"", "https://example.com/approved-setup"} {
 		err := engineCNErrorWithHelp(link)
 		message := err.Error()
-		if strings.Contains(message, "owners") || strings.Contains(message, "team") || !strings.Contains(message, "Do not change regions") {
+		if strings.Contains(message, "owners") || strings.Contains(message, "team") || !strings.Contains(message, "v3 is available only for global Console projects. Use --engine-version 2 for this project.") {
 			t.Fatal(message)
 		}
 		if link != "" && strings.Count(message, link) != 1 {

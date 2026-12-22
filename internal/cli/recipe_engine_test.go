@@ -13,7 +13,7 @@ import (
 
 func recipeEngineFixture(t *testing.T, versions any) string {
 	t.Helper()
-	repo := createLocalGitRepo(t, map[string]string{"version.txt": "3", "server/.env.example": "AGORA_APP_ID=\nAGORA_APP_CERTIFICATE=\n", "legacy/.env.example": "AGORA_APP_ID=\nAGORA_APP_CERTIFICATE=\n"})
+	repo := createLocalGitRepo(t, map[string]string{"version.txt": "3", "server/.env.example": "AGORA_APP_ID=\nAGORA_APP_CERTIFICATE=\nLLM_API_KEY=keep-llm\nTTS_API_KEY=keep-tts\n", "legacy/.env.example": "AGORA_APP_ID=\nAGORA_APP_CERTIFICATE=\nLLM_API_KEY=keep-llm\nTTS_API_KEY=keep-tts\n"})
 	for _, args := range [][]string{{"checkout", "-b", "v2"}} {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = repo
@@ -47,10 +47,11 @@ func recipeEngineVariants() map[string]any {
 func TestCLIRecipeEngineBranches(t *testing.T) {
 	catalog := recipeEngineFixture(t, recipeEngineVariants())
 	for _, tc := range []struct {
-		name, version, saved, envVersion string
-		flags                            []string
+		name, version, saved, envVersion, region string
+		flags                                    []string
 	}{
 		{name: "default", version: "3"},
+		{name: "CN ignores global default", version: "2", saved: "3", region: "cn"},
 		{name: "explicit2", version: "2", flags: []string{"--engine-version", "2"}},
 		{name: "env2", version: "2", envVersion: "2"},
 		{name: "flag overrides env", version: "3", envVersion: "2", flags: []string{"--engine-version", "3"}},
@@ -62,9 +63,16 @@ func TestCLIRecipeEngineBranches(t *testing.T) {
 			api := newFakeCLIBFF()
 			defer api.server.Close()
 			persistSessionForIntegration(t, home)
-			p := buildFakeProject("Existing", "prj_0001", "app_0001", "global")
+			region := tc.region
+			if region == "" {
+				region = "global"
+			}
+			p := buildFakeProject("Existing", "prj_0001", "app_0001", region)
 			api.projects[p.ProjectID] = &p
 			env := map[string]string{"AGORA_HOME": "", "XDG_CONFIG_HOME": home, "AGORA_API_BASE_URL": api.baseURL, "AGORA_RECIPES_BASE_URL": catalog, "DO_NOT_TRACK": "1", "AGORA_ENGINE_VERSION": ""}
+			if err := saveContext(env, projectContext{CurrentRegion: region}); err != nil {
+				t.Fatal(err)
+			}
 			if tc.saved != "" {
 				res := runCLI(t, []string{"config", "update", "--engine-version", tc.saved, "--json"}, cliRunOptions{env: env})
 				if res.exitCode != 0 {
@@ -103,6 +111,9 @@ func TestCLIRecipeEngineBranches(t *testing.T) {
 			body, err := os.ReadFile(filepath.Join(target, dir, ".env"))
 			if err != nil || !strings.Contains(string(body), "app_0001") {
 				t.Fatalf("env: %s %v", body, err)
+			}
+			if region == regionCN && (!strings.Contains(string(body), "AGORA_AREA=CN") || !strings.Contains(string(body), "LLM_API_KEY=keep-llm") || !strings.Contains(string(body), "TTS_API_KEY=keep-tts")) {
+				t.Fatalf("CN recipe env wrong: %s", body)
 			}
 			if !strings.Contains(res.stdout, "echo install"+tc.version) || !strings.Contains(res.stdout, "echo run"+tc.version) {
 				t.Fatal(res.stdout)
@@ -166,8 +177,12 @@ func TestRecipeEngineCNAndLegacy(t *testing.T) {
 	app := &App{env: map[string]string{}}
 	for _, version := range []string{"2", "3"} {
 		app.rootEngineVersion = version
-		if _, _, err := app.selectRecipeEngine(recipe, "", regionCN); err == nil {
-			t.Fatal("CN accepted", version)
+		_, selected, err := app.selectRecipeEngine(recipe, "", regionCN)
+		if version == "3" && err == nil {
+			t.Fatal("CN v3 accepted")
+		}
+		if version == "2" && (err != nil || selected.EngineVersion != "2") {
+			t.Fatalf("CN v2 rejected: %+v %v", selected, err)
 		}
 	}
 	app.rootEngineVersion = ""

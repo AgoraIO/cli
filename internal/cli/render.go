@@ -115,6 +115,11 @@ func renderResult(cmd *cobra.Command, command string, data any) error {
 	case "quickstart env write":
 		m := data.(map[string]any)
 		printBlock(out, "Quickstart Env", [][2]string{{"Template", asString(m["template"])}, {"Scenario", asString(m["scenario"])}, {"Project", asString(m["projectName"])}, {"Path", asString(m["path"])}, {"Env Path", asString(m["envPath"])}, {"Metadata", asString(m["metadataPath"])}, {"Status", asString(m["status"])}})
+		if steps, ok := m["nextSteps"].([]string); ok {
+			for _, step := range steps {
+				fmt.Fprintln(out, step)
+			}
+		}
 	case "recipes list":
 		m := data.(map[string]any)
 		fmt.Fprintln(out, "Recipes")

@@ -207,27 +207,27 @@ retain their behavior. For legacy application configurations:
 
 `agora convoai migrate` currently returns `CONVOAI_MIGRATION_UNAVAILABLE` without
 modifying files. The private SDK builder conversion is not a supported legacy
-JSON migration entry point. Integration of the engineering utility remains a
+JSON migration entry point. Integration of the engineering utility remains
 a deferred follow-up; it is not included in this release.
 
-## CN applications
+## Project region and provider credentials
 
-CN quickstart `init`, `create` and env writes support v2; new CN quickstarts
-select v2 by default. Explicit or recorded v3, Platform and direct v3 API
-operations remain unavailable in CN. Never retry those operations globally.
+The CLI uses the project's Console region to select a supported engine default.
+Regions without v3 support use v2; explicit or recorded v3, Platform and direct v3
+operations remain unavailable there. No operation silently retries in another region.
 
-For new project-bound CN v2 scaffolds, the CLI writes `AGORA_AREA=CN` and reports
-`envStatus: credentials-required` with instructions to supply `LLM_API_KEY` and
-`TTS_API_KEY`. Template-only clones receive configuration instructions without
-an env write. Existing-app credential refresh preserves the existing region setting.
+New setup and `quickstart env write` align `AGORA_AREA` with the selected Console
+region. For example, the `cn` context writes `AGORA_AREA=CN`. In the global context,
+a previous `CN` value is reset to `US`; otherwise the example's area is preserved.
+This updates runtime region configuration, not SDK dependencies or engine metadata.
+An existing app without `.agora/engine.json` is not relabeled as v2.
 
-CN v2 quickstarts require a regional setup that consumes `AGORA_AREA=CN` and
-uses regional providers with `LLM_API_KEY` and `TTS_API_KEY`. The upstream v2
-quickstart updates are being prepared; inspect the selected checkout's README
-and env template before running it. CLI selection alone does not prove regional
-provider compatibility or a successful CN conversation.
+Some regions require your own `LLM_API_KEY` and `TTS_API_KEY`. The CLI never writes
+provider key values. It reports `envStatus: credentials-required` with setup guidance
+when those credentials are needed. Template-only cloning does not write an env file;
+follow its instructions to set the area and provider credentials yourself.
 
-Existing recorded-v2 or unrecorded apps can refresh credentials without engine,
-SDK, provider or routing migration. Missing `.agora/engine.json` does not classify
-an existing application as v2. Existing configuration must not silently switch
-from global to CN or vice versa.
+Use a quickstart revision that consumes these settings, and follow its README.
+A successful scaffold or env write does not prove provider compatibility or live
+conversation success. Version-aware recipes use their declared v2 mapping where
+v3 is unavailable; the mapping alone is not regional runtime verification.

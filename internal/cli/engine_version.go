@@ -105,7 +105,7 @@ const engineCNHelpURL = ""
 func engineCNError() error { return engineCNErrorWithHelp(engineCNHelpURL) }
 
 func engineCNErrorWithHelp(helpURL string) error {
-	message := "Conversational AI v3, Platform apps and direct API management are unavailable for the selected Console region. Use a v2 voice-agent quickstart with --engine-version 2. Existing applications are not migrated. Do not change regions to bypass this restriction."
+	message := "v3 is available only for global Console projects. Use --engine-version 2 for this project."
 	if helpURL != "" {
 		message += " Supported setup guidance: " + helpURL
 	}

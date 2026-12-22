@@ -637,8 +637,8 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		}
 		op.beginStage(analyticsStageEnvWrite)
 		writtenPath, _, err := seedQuickstartEnv(absTarget, template, layout, boundProject.project, a.env)
-		if err == nil && template.Scenario == "voice-agent" && engine.EngineVersion == "2" && region == regionCN {
-			_, err = writeEnvAssignmentsFile(filepath.Join(absTarget, filepath.FromSlash(writtenPath)), "", map[string]any{"AGORA_AREA": "CN"}, false, true, nil, nil)
+		if err == nil && template.Scenario == "voice-agent" {
+			err = syncQuickstartRegion(filepath.Join(absTarget, filepath.FromSlash(writtenPath)), region)
 		}
 		if err != nil {
 			if cleanupErr := os.RemoveAll(absTarget); cleanupErr != nil {
@@ -699,11 +699,11 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 	}
 	if template.Scenario == "voice-agent" && engine.EngineVersion == "2" && region == regionCN {
 		steps, _ := result["nextSteps"].([]string)
-		result["nextSteps"] = append([]string{"# This v2 app uses AGORA_AREA=CN. Before starting, set LLM_API_KEY and TTS_API_KEY in the app env file for the regional providers; do not commit those secrets."}, steps...)
+		result["nextSteps"] = append([]string{regionalProviderGuidance}, steps...)
 		if boundProject != nil {
 			result["envStatus"] = "credentials-required"
 		} else {
-			result["nextSteps"] = append([]string{"# Set AGORA_AREA=CN in the app env file when configuring this template-only clone."}, result["nextSteps"].([]string)...)
+			result["nextSteps"] = append([]string{"# Set AGORA_AREA to your project's Console region in the app env file when configuring this template-only clone."}, result["nextSteps"].([]string)...)
 		}
 	}
 	if len(setup.Dependencies) > 0 {
@@ -793,6 +793,11 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 	if err != nil {
 		return nil, err
 	}
+	if template.Scenario == "voice-agent" {
+		if err := syncQuickstartRegion(filepath.Join(absTarget, filepath.FromSlash(envPath)), target.region); err != nil {
+			return nil, err
+		}
+	}
 	// Rewriting credentials in an existing scaffold keeps the original init operation.
 	existing, _ := loadLocalProjectBinding(absTarget)
 	if err := writeLocalProjectBinding(absTarget, localProjectBinding{
@@ -806,7 +811,7 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 	}); err != nil {
 		return nil, err
 	}
-	return map[string]any{
+	result := map[string]any{
 		"action":           "env-write",
 		"engineVersion":    engine.EngineVersion,
 		"envPath":          envPath,
@@ -820,7 +825,11 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 		"scenario":         template.Scenario,
 		"requiredFeatures": append([]string{}, template.RequiredFeatures...),
 		"title":            template.Title,
-	}, nil
+	}
+	if template.Scenario == "voice-agent" && target.region == regionCN {
+		result["nextSteps"] = []string{regionalProviderGuidance}
+	}
+	return result, nil
 }
 
 // quickstartRepoOverrideKey returns the env var name that overrides the
