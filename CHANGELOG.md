@@ -36,9 +36,9 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 - Add V2/V3 quickstart selection with `--engine-version`, `AGORA_ENGINE_VERSION`, remembered global defaults, regional compatibility guards, local app metadata and machine-readable recovery guidance. V3 uses main and maintained V2 uses v2; existing apps are not migrated. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
-- Add `agora convoai` with the 36 operations in the V3 Platform API contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors. ([#101](https://github.com/AgoraIO/cli/pull/101))
-- Add the nested `platform` quickstart scenario for Go, Python and Next.js, server-only REST credentials, and `init --ref`. Existing voice-agent scenarios, RTC layouts, Android and recipes remain supported. ([#101](https://github.com/AgoraIO/cli/pull/101))
-- Add V3 examples, migration guidance and an offline OpenAPI schema command. `convoai migrate` reports that migration is not yet available and leaves existing files unchanged. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Add `agora convoai` with the 36 operations in the V3 Platform API contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors.
+- Add the nested `platform` quickstart scenario for Go, Python and Next.js, server-only REST credentials, and `init --ref`. Existing voice-agent scenarios, RTC layouts, Android and recipes remain supported.
+- Add V3 examples, migration guidance and an offline OpenAPI schema command. `convoai migrate` reports that migration is not yet available and leaves existing files unchanged.
 
 ### Compatibility
 
