@@ -383,6 +383,11 @@ jobs:
             throw "Expected an actionable PowerShell 7 requirement, got: $output"
           }
 
+      - name: Verify inline PowerShell installer keeps caller alive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/test-installer-powershell.ps1
+
       - name: Smoke test PowerShell installer S3 fallback
         if: runner.os == 'Windows'
         shell: pwsh
