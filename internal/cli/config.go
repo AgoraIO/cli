@@ -7,6 +7,7 @@ import "strings"
 // resolveConfigFilePath). All fields are JSON-tagged with their stable
 // public names.
 type appConfig struct {
+	EngineVersion    string     `json:"engineVersion,omitempty"`
 	Version          int        `json:"version"`
 	BrowserAutoOpen  bool       `json:"browserAutoOpen"`
 	LogLevel         string     `json:"logLevel"`
@@ -38,6 +39,9 @@ func defaultConfig() appConfig {
 // missing or wrong-typed fields. This is the partial-update path used by
 // the migration flow in ensureAppConfigState.
 func mergeConfig(cfg *appConfig, raw map[string]any) {
+	if v, ok := raw["engineVersion"].(string); ok && (v == "" || v == "auto" || engineVersionValid(v)) {
+		cfg.EngineVersion = v
+	}
 	if v, ok := raw["browserAutoOpen"].(bool); ok {
 		cfg.BrowserAutoOpen = v
 	}

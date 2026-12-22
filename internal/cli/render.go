@@ -33,6 +33,15 @@ func renderResult(cmd *cobra.Command, command string, data any) error {
 	if quiet {
 		return nil
 	}
+	if m, ok := data.(map[string]any); ok {
+		if dependencies, ok := m["dependencies"].([]quickstartDependency); ok {
+			for _, dependency := range dependencies {
+				if !dependency.Available {
+					fmt.Fprintf(out, "Setup required: install %s before running this quickstart.\n", dependency.Name)
+				}
+			}
+		}
+	}
 	switch command {
 	case "login":
 		m := data.(map[string]any)
@@ -106,6 +115,11 @@ func renderResult(cmd *cobra.Command, command string, data any) error {
 	case "quickstart env write":
 		m := data.(map[string]any)
 		printBlock(out, "Quickstart Env", [][2]string{{"Template", asString(m["template"])}, {"Scenario", asString(m["scenario"])}, {"Project", asString(m["projectName"])}, {"Path", asString(m["path"])}, {"Env Path", asString(m["envPath"])}, {"Metadata", asString(m["metadataPath"])}, {"Status", asString(m["status"])}})
+		if steps, ok := m["nextSteps"].([]string); ok {
+			for _, step := range steps {
+				fmt.Fprintln(out, step)
+			}
+		}
 	case "recipes list":
 		m := data.(map[string]any)
 		fmt.Fprintln(out, "Recipes")

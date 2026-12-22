@@ -47,7 +47,7 @@ type installProvenance struct {
 
 // performSelfUpdate downloads and atomically replaces the running binary with
 // the latest release from GitHub when the install was managed by install.sh /
-// install.ps1. For Homebrew, npm, or any other managed channel, it returns
+// install.ps1. For global npm installs it invokes npm. For other managed channels it returns
 // nil with a status of "manual" so the caller can print the manager-specific
 // upgrade command. dryRun resolves the target version and prints what would
 // happen without making any filesystem changes.
@@ -73,8 +73,11 @@ func (a *App) performSelfUpdate(dryRun bool) (map[string]any, error) {
 		result["receiptPath"] = provenance.ReceiptPath
 	}
 
-	// Channels we don't manage in-process. Defer to the package manager.
-	if provenance.Method != "installer" {
+	var npmPrefix string
+	if provenance.Method == "npm" {
+		npmPrefix = npmGlobalPrefix(provenance.InstalledPath)
+	}
+	if provenance.Method != "installer" && npmPrefix == "" {
 		result["status"] = "manual"
 		return result, nil
 	}
@@ -83,6 +86,10 @@ func (a *App) performSelfUpdate(dryRun bool) (map[string]any, error) {
 		result["ciBlocked"] = true
 		result["suggestedCommand"] = "agora upgrade --check --json"
 		return result, nil
+	}
+
+	if npmPrefix != "" {
+		return updateNpm(npmPrefix, provenance.InstalledPath, current, dryRun, result)
 	}
 
 	// Resolve the latest release tag from GitHub.
@@ -376,7 +383,7 @@ func inferInstallMethodFromPath(exePath string) (string, string) {
 func upgradeCommandForInstallMethod(method string) string {
 	switch method {
 	case "npm":
-		return "npm update -g agoraio-cli"
+		return "npm install -g agoraio-cli@latest"
 	case "homebrew":
 		return "brew upgrade agoraio/tap/agora-cli"
 	case "scoop":

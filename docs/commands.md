@@ -13,6 +13,7 @@ This page lists every enumerable command and its local flags. For long descripti
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--debug` | `bool` | — | echo structured logs to stderr (equivalent to AGORA_DEBUG=1); does not change exit codes or JSON envelopes |
+| `--engine-version` | `string` | — | Conversational AI engine for this operation: 2 or 3; does not migrate existing apps |
 | `--json` | `bool` | — | shortcut for --output json |
 | `--no-color` | `bool` | — | disable ANSI color in pretty output |
 | `--output` | `string` | — | output mode for command results: pretty or json |
@@ -85,9 +86,397 @@ Update persisted CLI defaults
 |------|------|---------|-------------|
 | `--browser-auto-open` | `bool` | — | persist browser auto-open preference; use --browser-auto-open=false to disable |
 | `--debug` | `bool` | — | persist the --debug preference (echo structured logs to stderr); use --debug=false to disable |
+| `--engine-version` | `string` | `auto` | default for new supported quickstarts and recipes: auto, 2 or 3; existing apps unchanged |
 | `--log-level` | `string` | `info` | persist default log level |
 | `--output` | `output` | `pretty` | persist default output mode (pretty or json) |
 | `--telemetry-enabled` | `bool` | — | persist telemetry preference; use --telemetry-enabled=false to disable |
+
+### `agora convoai`
+
+Configure and manage Conversational AI V3 agents and sessions
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--app-id` | `string` | — | Agora App ID; alternatively AGORA_APP_ID or --project |
+| `--endpoint` | `string` | — | GA-compatible API origin only; Preview is unsupported. Default: https://agents.api.agora.io |
+| `--project` | `string` | — | resolve a Console project name or ID using the existing project context |
+
+### `agora convoai agent`
+
+Manage Conversational AI agent resources
+
+_No local flags. Inherited parent and global flags still apply; run `agora <command> --help` for the full flag set._
+
+### `agora convoai agent create`
+
+Create an agent
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+
+### `agora convoai agent delete`
+
+Delete an agent
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai agent get`
+
+Retrieve an agent
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai agent list`
+
+List agents
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--cursor` | `string` | — | The `next_cursor` value from the previous page of results. Omit it to get the first page. The cursor is opaque, so pass it back unchanged. |
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--limit` | `string` | — | The maximum number of agents to return on each page. |
+| `--order` | `string` | — | The sort order of the results:  - `create_ts.desc`: Newest first. - `create_ts.asc`: Oldest first. |
+
+### `agora convoai agent update`
+
+Update an agent
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+| `--if-match` | `string` | — | Required. The `ETag` value from the most recent response for this resource. If the resource has changed since then, the request fails with `412` and reason `PreconditionFailed`. Retrieve the resource, apply your change again, and retry with the new `ETag`. |
+
+### `agora convoai campaign`
+
+Manage Conversational AI campaign resources
+
+_No local flags. Inherited parent and global flags still apply; run `agora <command> --help` for the full flag set._
+
+### `agora convoai campaign cancel`
+
+Cancel a campaign
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai campaign create`
+
+Create a campaign
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+
+### `agora convoai campaign delete`
+
+Delete a campaign
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai campaign get`
+
+Retrieve a campaign
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai campaign list`
+
+List campaigns
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--cursor` | `string` | — | The `next_cursor` value from the previous page of results. Omit it to get the first page. The cursor is opaque, so pass it back unchanged. |
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--limit` | `string` | — | The maximum number of campaigns to return, from 1 to 200. Defaults to 50. |
+| `--order` | `string` | — | The sort order of the results:  - `create_ts.desc`: Newest first. - `create_ts.asc`: Oldest first. |
+| `--status` | `string` | — | Return only campaigns with this status. |
+
+### `agora convoai campaign pause`
+
+Pause a campaign
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai campaign resume`
+
+Resume a campaign
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai campaign update`
+
+Update a campaign
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+| `--if-match` | `string` | — | Required. The `ETag` value from the most recent response for this resource. If the resource has changed since then, the request fails with `412` and reason `PreconditionFailed`. Retrieve the resource, apply your change again, and retry with the new `ETag`. |
+
+### `agora convoai migrate`
+
+Explain the dependency on the engineering V3 configuration migrator
+
+_No local flags. Inherited parent and global flags still apply; run `agora <command> --help` for the full flag set._
+
+### `agora convoai number`
+
+Manage Conversational AI number resources
+
+_No local flags. Inherited parent and global flags still apply; run `agora <command> --help` for the full flag set._
+
+### `agora convoai number create`
+
+Create a phone number
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+
+### `agora convoai number delete`
+
+Delete a phone number
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai number get`
+
+Retrieve a phone number
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai number list`
+
+List phone numbers
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--cursor` | `string` | — | The `next_cursor` value from the previous page of results. Omit it to get the first page. The cursor is opaque, so pass it back unchanged. |
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--limit` | `string` | — | The maximum number of phone numbers to return on each page. |
+| `--order` | `string` | — | The sort order of the results:  - `create_ts.desc`: Newest first. - `create_ts.asc`: Oldest first. |
+
+### `agora convoai number update`
+
+Update a phone number
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+| `--if-match` | `string` | — | Required. The `ETag` value from the most recent response for this resource. If the resource has changed since then, the request fails with `412` and reason `PreconditionFailed`. Retrieve the resource, apply your change again, and retry with the new `ETag`. |
+
+### `agora convoai schema`
+
+Print the pinned V3 OpenAPI contract (offline)
+
+_No local flags. Inherited parent and global flags still apply; run `agora <command> --help` for the full flag set._
+
+### `agora convoai secret`
+
+Manage Conversational AI secret resources
+
+_No local flags. Inherited parent and global flags still apply; run `agora <command> --help` for the full flag set._
+
+### `agora convoai secret create`
+
+Create a secret set
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+| `--idempotency-key` | `string` | — | A unique key for this request. If you retry with the same key, Agora returns the original secret set with the header `Idempotent-Replayed: true` instead of creating another one. |
+
+### `agora convoai secret delete`
+
+Delete a secret set
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--if-match` | `string` | — | Required. The `ETag` value from the most recent response for this resource. If the resource has changed since then, the request fails with `412` and reason `PreconditionFailed`. Retrieve the resource, apply your change again, and retry with the new `ETag`. |
+
+### `agora convoai secret delete-key`
+
+Delete a secret key
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--if-match` | `string` | — | The key's `ETag` from your last write to it. The request fails with `412` if the key has changed since then. |
+
+### `agora convoai secret get`
+
+Retrieve a secret set
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai secret list`
+
+List secret sets
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--cursor` | `string` | — | The `next_cursor` value from the previous page of results. Omit it to get the first page. The cursor is opaque, so pass it back unchanged. |
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--limit` | `string` | — | The maximum number of secret sets to return on each page. |
+| `--order` | `string` | — | The sort order of the results:  - `create_ts.desc`: Newest first. - `create_ts.asc`: Oldest first. |
+
+### `agora convoai secret replace`
+
+Replace a secret set
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+| `--if-match` | `string` | — | Required. The `ETag` value from the most recent response for this resource. If the resource has changed since then, the request fails with `412` and reason `PreconditionFailed`. Retrieve the resource, apply your change again, and retry with the new `ETag`. |
+
+### `agora convoai secret set-key`
+
+Set a secret key
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+| `--if-match` | `string` | — | The key's `ETag` from your last write to it. The request fails with `412` if the key has changed since then. |
+| `--if-none-match` | `string` | — | Set to `*` to create the key only if it doesn't exist. If the key exists, the request fails with `412`, so a live value is never overwritten by accident. |
+
+### `agora convoai secret update`
+
+Update a secret set
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+| `--if-match` | `string` | — | The `ETag` value from the most recent response for this resource. When you include it, the request fails with `412` and reason `PreconditionFailed` if the resource has changed since then. Use it to avoid overwriting a concurrent change. |
+
+### `agora convoai session`
+
+Manage Conversational AI session resources
+
+_No local flags. Inherited parent and global flags still apply; run `agora <command> --help` for the full flag set._
+
+### `agora convoai session get`
+
+Retrieve a session
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai session history`
+
+Read conversation history
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai session inject`
+
+Inject a user message
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+
+### `agora convoai session interrupt`
+
+Interrupt the agent
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+
+### `agora convoai session list`
+
+List sessions
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--channel` | `string` | — | Return only sessions in this RTC channel. The match is exact and case-sensitive. Telephony sessions have no RTC channel and never match. |
+| `--cursor` | `string` | — | The `next_cursor` value from the previous page of results. Omit it to get the first page. The cursor is opaque, so pass it back unchanged. |
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--limit` | `string` | — | The maximum number of sessions to return on each page. |
+| `--started-after` | `string` | — | Return only sessions that started after this time, as a Unix timestamp in seconds. Defaults to two hours before the request. |
+| `--started-before` | `string` | — | Return only sessions that started before this time, as a Unix timestamp in seconds. Defaults to the time of the request. |
+| `--status` | `string` | — | The statuses to include, separated by commas, for example `running,stopped`. Valid statuses are `idle`, `starting`, `running`, `stopping`, `stopped`, and `failed`. |
+
+### `agora convoai session speak`
+
+Speak a line
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+
+### `agora convoai session start`
+
+Start a session
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+| `--idempotency-key` | `string` | — | A unique key, so that retrying the request can't start a second session. If a session was already started with this key, the request fails with `409` and reason `IdempotencyKeyConflict`, and no new session starts. The API doesn't return the original response. To find the session, [list sessions](/en/api-reference/api-ref/conversational-ai/platform/list-sessions). Keep the same key when you retry; never switch keys. |
+
+### `agora convoai session start-ephemeral`
+
+Start an ephemeral session
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
+| `--idempotency-key` | `string` | — | A unique key, so that retrying the request can't start a second session. If a session was already started with this key, the request fails with `409` and reason `IdempotencyKeyConflict`, and no new session starts. The API doesn't return the original response. To find the session, [list sessions](/en/api-reference/api-ref/conversational-ai/platform/list-sessions). Keep the same key when you retry; never switch keys. |
+
+### `agora convoai session stop`
+
+Stop a session
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+
+### `agora convoai session update`
+
+Update a session
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--dry-run` | `bool` | — | validate locally without credentials, network requests or resource changes |
+| `--file` | `string` | — | JSON request file, or - for stdin; contents are never echoed |
 
 ### `agora doctor`
 
@@ -113,6 +502,7 @@ Create a project and initialize an official quickstart or recipe
 | `--new-project` | `bool` | — | always create a new Agora project instead of reusing an existing one |
 | `--project` | `string` | — | existing project ID or exact project name to bind to |
 | `--recipe` | `string` | — | official Agora recipe slug (run agora recipes list to discover slugs) |
+| `--ref` | `string` | — | git ref; recipes require a declared engine-version ref |
 | `--rtm-data-center` | `string` | — | RTM data center to configure when rtm is enabled on a newly created project (CN, NA, EU, or AP); defaults to NA |
 | `--scenario` | `string` | — | quickstart scenario; omitted selects the template default |
 | `--template` | `string` | — | quickstart template ID to use |
@@ -438,7 +828,7 @@ _No local flags. Inherited parent and global flags still apply; run `agora <comm
 
 ### `agora upgrade`
 
-Upgrade Agora CLI in place when installer-managed; otherwise print upgrade guidance
+Upgrade an installer-managed or global npm installation of Agora CLI
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
@@ -468,7 +858,7 @@ Show the current auth status
 
 **`projectTemplates`**: `video-call`, `voice-agent`
 
-**`quickstartScenarios`**: `voice-agent`, `video-call`
+**`quickstartScenarios`**: `voice-agent`, `video-call`, `platform`
 
 **`quickstartTemplates`**: `nextjs`, `python`, `go`, `android`
 

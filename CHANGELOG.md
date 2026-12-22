@@ -15,6 +15,37 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
+- Support native npm installation and in-place global npm upgrades. ([#91](https://github.com/AgoraIO/cli/pull/91))
+
+### Fixed
+
+- Resolve the legacy quickstart `--ref v3` alias to `main` and record the resolved ref in local metadata. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Let v3-only Platform quickstarts and direct API commands ignore a saved onboarding v2 preference while rejecting explicit v2 selections. Direct API commands also preserve recorded v2 workspace guards. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Preserve `setup-required` and regional capability details in `init` output when a quickstart needs additional configuration. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Clarify errors for operations unavailable in the selected Console region. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
+- Update V3 API compatibility: 72-hour limits, nullable patches, realtime settings, and session history. Remove the obsolete session-list `--order` flag. Migration tooling is deferred to a follow-up. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
+- Validate single and comma-separated session status filters as arrays; clarify GA-only endpoints, reject the incompatible Preview host before requests, and document safe recovery after uncertain session starts. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
+### Added
+
+- Support v2/v3 recipes through explicit catalog `cli.engineVersions` mappings, with CLI/MCP engine selection, per-version env/setup metadata and local engine records. Each version uses its declared ref: for example, v2 → `v2` and v3 → `main`, or v2 → `main` for a v2-only recipe. A missing version branch never triggers an automatic fallback to `main`; undeclared versions and conflicting refs fail before setup. Legacy recipes without mappings keep their existing no-selector behavior. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
+- Add V2/V3 quickstart selection with `--engine-version`, `AGORA_ENGINE_VERSION`, remembered global defaults, regional compatibility guards, local app metadata and machine-readable recovery guidance. V3 uses main and maintained V2 uses v2; existing apps are not migrated. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
+- Add `agora convoai` with the 36 operations in the V3 Platform API contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors.
+- Add the nested `platform` quickstart scenario for Go, Python and Next.js, server-only REST credentials, and `init --ref`. Existing voice-agent scenarios, RTC layouts, Android and recipes remain supported.
+- Add V3 examples, migration guidance and an offline OpenAPI schema command. `convoai migrate` reports that migration is not yet available and leaves existing files unchanged.
+
+### Compatibility
+
+- New global Conversational AI scaffolds select v3/main; use `--engine-version 2` for maintained v2. Other supported Console regions default to v2 where v3 is unavailable. Setup and env writes align runtime area and report required LLM/TTS credentials only when supported by the cloned env example. Older examples retain their existing env contract. Existing apps are not relabeled and SDK versions are unchanged; provider key values are never written by the CLI. Platform and direct API management require v3.
+
+- These are additive CLI commands. V3 application migration separates persistent `agent_id` from `agent_session_id`, uses the GA `/v1/projects` routes, lowercase session statuses, HTTP 201 session creation and colon session actions. Do not use the old preview SDK response/routing assumptions with these commands.
+- During rollout, quickstart repositories currently keep `v2` as their GitHub default for older CLIs. This CLI selects `main`/`v2` explicitly; use `--engine-version 3` for v3 and `--engine-version 2` for maintained v2. Python v3 launches as the explicitly disclosed `3.0.0b1` beta. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
+
 ## [0.2.13] - 2026-12-14
 
 ### Added
@@ -41,12 +72,12 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [0.2.11] - 2026-11-29
 
-Global usage telemetry is enabled by default in official release builds. CN telemetry defaults to off. Use `agora telemetry disable` to opt out. In this release, some Global project and init events can include Agora App IDs. See the [telemetry documentation](https://agoraio.github.io/cli/telemetry.html) ([#81](https://github.com/AgoraIO/cli/pull/81)).
+Global usage telemetry is enabled by default in official release builds. Telemetry defaults to off in the other Console region. Use `agora telemetry disable` to opt out. In this release, some Global project and init events can include Agora App IDs. See the [telemetry documentation](https://agoraio.github.io/cli/telemetry.html) ([#81](https://github.com/AgoraIO/cli/pull/81)).
 
 ### Added
 
 - Report `savedPreference`, `transportConfigured`, and `captureActive` in telemetry status output. `enabled` continues to reflect runtime opt-outs ([#76](https://github.com/AgoraIO/cli/pull/76)).
-- Add per-region usage capture modes (`off`, `aggregate`, `full`). Global keeps `full`. CN defaults to `off`, uses only its own collector (`AGORA_TELEMETRY_CN_URL`, `AGORA_TELEMETRY_CN_MODE`), and never falls back to the global collector. Telemetry status now reports `region` and `captureMode`, and `captureActive` is false whenever the effective mode is `off`. Capture is also off when the local CLI context cannot be read ([#82](https://github.com/AgoraIO/cli/pull/82)).
+- Add per-region usage capture modes (`off`, `aggregate`, `full`). Global keeps `full`. The other Console region defaults to `off`, uses only its own collector (`AGORA_TELEMETRY_CN_URL`, `AGORA_TELEMETRY_CN_MODE`), and never falls back to the global collector. Telemetry status now reports `region` and `captureMode`, and `captureActive` is false whenever the effective mode is `off`. Capture is also off when the local CLI context cannot be read ([#82](https://github.com/AgoraIO/cli/pull/82)).
 
 ### Changed
 

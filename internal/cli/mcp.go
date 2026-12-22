@@ -261,15 +261,16 @@ func mcpTools() []map[string]any {
 		// Quickstart
 		mcpTool("agora.quickstart.list", "List quickstart templates", nil),
 		mcpTool("agora.quickstart.create", "Clone a quickstart with a project or explicitly as template-only", map[string]string{
-			"name":         "string",
-			"template":     "string",
-			"scenario":     "string",
-			"project":      "string",
-			"templateOnly": "boolean",
-			"ref":          "string",
-			"dir":          "string",
+			"name":          "string",
+			"template":      "string",
+			"scenario":      "string",
+			"engineVersion": "string",
+			"project":       "string",
+			"templateOnly":  "boolean",
+			"ref":           "string",
+			"dir":           "string",
 		}),
-		mcpTool("agora.quickstart.env_write", "Write env values into a previously-cloned quickstart", map[string]string{"dir": "string", "template": "string", "scenario": "string", "project": "string"}),
+		mcpTool("agora.quickstart.env_write", "Write env values into a previously-cloned quickstart", map[string]string{"dir": "string", "template": "string", "scenario": "string", "project": "string", "engineVersion": "string"}),
 
 		// Recipe catalog
 		mcpTool("agora.recipes.list", "List recipes from the Agora catalog", map[string]string{"type": "string"}),
@@ -282,6 +283,8 @@ func mcpTools() []map[string]any {
 			"template":      "string",
 			"recipe":        "string",
 			"scenario":      "string",
+			"engineVersion": "string",
+			"ref":           "string",
 			"project":       "string",
 			"newProject":    "boolean",
 			"rtmDataCenter": "string",
@@ -372,6 +375,15 @@ func (a *App) callMCPTool(name string, args map[string]any, progress progressEmi
 }
 
 func (a *App) dispatchMCPTool(name string, args map[string]any, progress progressEmitter, op *analyticsOperation) (any, error) {
+	// Per-call overrides must not leak into the long-lived MCP App.
+	if version := stringArg(args, "engineVersion"); version != "" {
+		scoped := *a
+		scoped.rootEngineVersion = version
+		a = &scoped
+		if _, err := a.explicitEngineVersion(); err != nil {
+			return nil, err
+		}
+	}
 	switch name {
 
 	case "agora.version":
@@ -563,7 +575,7 @@ func (a *App) dispatchMCPTool(name string, args map[string]any, progress progres
 			if !template.Available {
 				continue
 			}
-			items = append(items, map[string]any{"id": template.ID, "template": template.Template, "scenario": template.Scenario, "requiredFeatures": append([]string{}, template.RequiredFeatures...), "title": template.Title, "runtime": template.Runtime, "repoUrl": template.RepoURL, "supportsInit": template.SupportsInit})
+			items = append(items, map[string]any{"id": template.ID, "template": template.Template, "scenario": template.Scenario, "requiredFeatures": append([]string{}, template.RequiredFeatures...), "title": template.Title, "runtime": template.Runtime, "appDir": template.AppDir, "repoUrl": template.RepoURL, "supportsInit": template.SupportsInit})
 		}
 		return map[string]any{"items": items}, nil
 
@@ -632,13 +644,13 @@ func (a *App) dispatchMCPTool(name string, args map[string]any, progress progres
 			if err != nil {
 				return nil, err
 			}
-			return a.initRecipeProject(name, targetDir, recipe, stringArg(args, "project"), stringSliceArg(args, "features"), stringArg(args, "rtmDataCenter"), boolArg(args, "newProject", false), false, &promptOut, bytes.NewReader(nil), progress, op)
+			return a.initRecipeProject(name, targetDir, recipe, stringArg(args, "project"), stringSliceArg(args, "features"), stringArg(args, "rtmDataCenter"), boolArg(args, "newProject", false), false, &promptOut, bytes.NewReader(nil), progress, op, stringArg(args, "ref"))
 		}
 		template, err := selectQuickstartDefinition(templateID, scenario)
 		if err != nil {
 			return nil, err
 		}
-		return a.initProject(name, targetDir, template, stringArg(args, "project"), stringSliceArg(args, "features"), stringArg(args, "rtmDataCenter"), boolArg(args, "newProject", false), false, &promptOut, bytes.NewReader(nil), progress, op)
+		return a.initProject(name, targetDir, template, stringArg(args, "project"), stringSliceArg(args, "features"), stringArg(args, "rtmDataCenter"), boolArg(args, "newProject", false), false, &promptOut, bytes.NewReader(nil), progress, op, stringArg(args, "ref"))
 
 	default:
 		return nil, fmt.Errorf("unknown MCP tool %q", name)

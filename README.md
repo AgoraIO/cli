@@ -4,6 +4,17 @@
 
 Native Agora CLI for authentication, project management, quickstart setup, and developer onboarding. Use it to go from an Agora account to a runnable app with one command.
 
+Conversational AI V3: use `agora convoai` for saved agents, active sessions,
+live conversation history, secret sets, phone numbers and campaigns. See the [V3 guide](docs/convoai-v3.md)
+for authentication, dry runs, migration requirements and Platform quickstarts.
+
+```sh
+agora convoai agent create --file examples/convoai/agent.json --dry-run --json
+agora quickstart create demo --template go --scenario platform --template-only
+```
+
+Conversational AI Next.js quickstarts require Node.js 22 or later.
+
 ## Install
 
 ### Requirements
@@ -140,6 +151,7 @@ Command examples use `agora` for the installed CLI. Local source builds use `./a
 | Python voice agent | `agora init my-python-demo --template python` | A Python quickstart with `server/.env` credentials |
 | Go voice agent | `agora init my-go-demo --template go` | A Go quickstart with `server/.env` credentials |
 | Android voice AI app | `agora init my-android-demo --template android` | An Android client with credentials written only to the included Python server |
+| V3 Platform management app | `agora init my-platform --template nextjs --scenario platform` | Full checkout with server credentials and launch steps under `platform/` |
 | Official recipe | `agora init my-agent --recipe tool-calling` | The recipe repository, API-defined env file, and `.agora` binding |
 
 Android follows the same project binding and env-writing flow as the web quickstarts. Its `nextSteps` additionally cover starting the Python server, opening a temporary HTTPS tunnel, writing that public URL to `local.properties`, and assembling the Android client. The App Certificate remains only in `server/.env.local`.
@@ -154,6 +166,7 @@ The command model is intentionally layered:
 - `quickstart` for local cloned starter repos (requires `git`)
 - `recipes` for read-only discovery of official recipes from `recipes.agora.io`
 - `project` for remote Agora control-plane resources (does not clone scaffolds)
+- `convoai` for V3 saved agents, sessions, secrets, phone numbers and campaigns
 - `auth` for login and session inspection
 - `config` for local CLI defaults
 - `telemetry` for telemetry preferences
@@ -209,10 +222,13 @@ Lists and inspects the official recipes published by `recipes.agora.io`. Use
 `recipes list --type all|ai|rtc` to discover slugs and `recipes show <slug>` to
 inspect the repository, recipe document, and optional CLI initialization
 metadata. Recipe discovery is read-only; `init --recipe` performs the clone.
+Recipes declaring engine versions support `--engine-version 2|3` with verified
+refs and per-version setup instructions. Legacy recipes keep their no-selector
+workflow. See [recipe version selection](docs/recipe-engine-versions.md).
 
 ### `quickstart`
 
-Manages standalone official starter repos and their runtime-specific env files.
+Manages standalone official starter repos and their runtime-specific env files. Setup uses the project's Console region; some regions require your own LLM/TTS keys and default to v2. When the cloned env example supports it, env writes update the runtime area and report required provider credentials without relabeling unrecorded apps or changing SDK versions. Older examples retain their existing env contract; cloning alone does not verify runtime compatibility. See [regional guidance](docs/convoai-v3.md#project-region-and-provider-credentials).
 
 Use this when you want to:
 
@@ -422,3 +438,25 @@ Full guide with debug logging, CI tips, completion troubleshooting, and the `--d
 - Security policy: [SECURITY.md](SECURITY.md)
 - Support and contact channels: [SUPPORT.md](SUPPORT.md)
 - Contributor and agent guide: [AGENTS.md](AGENTS.md), plus [CONTRIBUTING.md](CONTRIBUTING.md)
+
+### Maintaining V2 and V3 applications
+
+New global Conversational AI quickstarts default to v3 on `main`; maintained v2
+is available on `v2`. Projects in other Console regions default to v2; v3
+requires a global Console project. Requests for unavailable v3 operations fail with guidance.
+Eligible first-time interactive global init offers a choice (Enter selects V3)
+and remembers it after successful setup.
+Version guidance is also included in non-interactive and JSON output.
+
+```sh
+agora init legacy-agent --template nextjs --engine-version 2
+agora init new-agent --template nextjs --engine-version 3
+agora config update --engine-version 2   # prefer V2 for future global apps
+agora config update --engine-version 3   # prefer V3 for future global apps
+```
+
+The CLI selects `main` for v3 and `v2` for v2 independently of the repository default. Use `--engine-version 3` or `--engine-version 2` for explicit automation.
+The same Agora project can serve both versions. Each new local scaffold records
+its choice; upgrading the CLI or changing defaults never migrates existing apps.
+Direct `convoai` API management is available only for global V3. Engine-version
+selection currently applies to quickstart templates, not recipes.

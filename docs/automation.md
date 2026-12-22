@@ -1193,7 +1193,7 @@ The `telemetry` result reports these fields:
 - `savedPreference` is the configured telemetry preference.
 - `enabled` combines the preference and runtime opt-outs.
 - `region` is the control-plane region an operation starting now would report under: `global`, `cn`, or `unknown` when the local CLI context cannot be read.
-- `transportConfigured` indicates whether a valid collector URL is configured for that region. The global and CN collectors are configured separately.
+- `transportConfigured` indicates whether a valid collector URL is configured for that region. Collectors for each Console region are configured separately.
 - `captureMode` is the effective capture mode for that region: `off`, `aggregate` (no persistent installation ID), or `full`. It is `off` when `enabled` is false, `transportConfigured` is false, the region's configured mode is `off`, or `region` is `unknown`.
 - `captureActive` is true exactly when `captureMode` is not `off`.
 
@@ -1324,3 +1324,112 @@ Recommended pattern:
 ./agora init my-go-demo --template go --json
 ./agora quickstart env write my-go-demo --json
 ```
+
+## Conversational AI V3
+
+`convoai` commands use the same envelope and exit codes. All commands are
+non-interactive and discoverable through introspection and shell completion.
+The V3 REST credential environment is independent of Console OAuth login.
+
+Successful API operations return:
+
+```json
+{"ok":true,"command":"convoai session get","data":{"body":{"agent_session_id":"abcdefghijklmnopqrstuv0123456789","status":"running","create_ts":123,"stop_ts":null,"failure":null},"etag":"","httpStatus":200,"requestId":"request-123"},"meta":{"outputMode":"json","exitCode":0}}
+```
+
+`data.body` follows the pinned upstream schema, with credential-bearing fields
+redacted. Lists return one page with `data.body.has_more` and
+`data.body.next_cursor`. Pass the cursor to `--cursor`. Saved IDs are UUIDs;
+`agent_session_id` identifies the active session and must not be substituted
+with an agent ID. Session starts return HTTP 201 and lowercase status values.
+Action receipts acknowledge acceptance rather than completion.
+
+`--dry-run` returns `{valid:true,dryRun:true,operation,method,path,endpoint,validation}`
+inside `data`, without credentials or any network call. It never echoes the
+request file. Use `--file -` for stdin. HTTP status and request ID are retained
+on errors where available; raw upstream errors are omitted to protect secrets.
+An auth failure uses exit 3; validation/API/transport failures use exit 1.
+Mutations are never automatically retried.
+
+`quickstart list` and create/env results add `appDir`; `platform` is an additional
+scenario for Go, Python and Next.js. Platform env paths are relative to the
+checkout, such as `platform/.env.local`. `init --ref` selects quickstart refs or catalog-declared refs for version-aware recipes. Missing Platform REST credentials are
+reported as `envStatus: "credentials-required"` and init `status: "setup-required"`;
+`dependencies` reports local tool availability without claiming the app was run.
+`--template-only` still avoids authentication, project resolution and env writes.
+
+See the [V3 guide](convoai-v3.md).
+
+
+### `convoai session history <agent_session_id>`
+
+Returns the standard envelope with command `convoai session history` and
+`data: {body, etag, httpStatus, requestId}`. Body fields are `agent_session_id`,
+`status`, optional `start_ts` (Unix seconds), and `items` (possibly empty).
+Each item has `role` (`user` or `assistant`) and `content`; optional timing fields
+use milliseconds and `turn_id` is an integer. Replace previous snapshots on
+refresh. No history is cached or written to disk by this command.
+
+History failures use the standard codes: authentication exits 3; API failures
+exit 1 with `CONVOAI_API_ERROR` and HTTP status (403 access/data-policy denial,
+404 missing/inaccessible session, 409 not running). No raw error body is emitted.
+`--dry-run` is offline and saved agent UUIDs are rejected as session identifiers.
+
+## Conversational AI engine selection
+
+`--engine-version 2|3` is a per-operation override; `AGORA_ENGINE_VERSION` is the
+headless equivalent. `agora config update --engine-version auto|2|3` sets the
+new-global-app default. Explicit flags take precedence over the environment;
+explicit maintained `--ref v2`/`--ref main` also select a version and conflicting
+flags fail. Otherwise the persisted default applies, then the regional default.
+Setup uses the project's Console region. Where v3 is unavailable, quickstarts
+and recipes declaring v2 can use v2; explicit/recorded v3 and Platform remain
+blocked. If the cloned env example declares `AGORA_AREA`, setup and env writes
+set `AGORA_AREA=CN` for the `cn` context; global
+resets a previous `CN` area to `US`, otherwise preserving the example area.
+Existing unrecorded apps are not relabeled and SDK versions are unchanged.
+Some regions require provider credentials (`LLM_API_KEY`, `TTS_API_KEY`); the CLI
+never writes their values. Provider requirements and `envStatus: credentials-required`
+guidance apply only when declared by the cloned example. Older templates keep
+their existing env contract; no unsupported fields are injected.
+Template-only setup writes no env file and returns manual setup guidance.
+No geolocation is used.
+
+New V3 quickstarts clone `main`; V2 clones `v2` in the same repository. The legacy quickstart alias `--ref v3` resolves to `main` before cloning and metadata writes. Platform is v3-only and ignores a saved v2 default; explicit flag/environment v2 or `--ref v2` still fails. Recipe refs are used exactly as declared by their catalog, without alias rewriting. Go, Python
+and Next.js use published v3 SDK dependencies. Custom refs remain supported; their
+compatibility is the caller's responsibility. The selector does not rewrite
+SDK dependencies or provider configuration. It does not apply to RTC video-call
+or version-unaware recipes. Existing recipe behavior is retained when no selector
+is supplied.
+
+First-use preference saving applies only to global voice-agent or Platform quickstart init with no explicit flag, environment version, ref or saved default. Only interactive voice-agent setup prompts (Enter selects v3); JSON/CI and Platform setup do not prompt. The resolved default is saved only after successful eligible setup. Explicit choices and recipe setup never save a new global preference. Unsupported regions fail without a version prompt.
+
+Successful Conversational AI quickstart `init`/`quickstart create` results include
+`engineVersion`, `ref`, and `engineSelection` with `engineVersion`, `ref`, `region`,
+`scope`, `message`, `v2Command`, and `defaultCommand`. `v2Command` includes the selected template. The existing NDJSON
+progress stream includes `engine:selected` before cloning so failures after
+selection retain context. Parse JSON line by line; the terminal envelope stays
+last. No prose is injected into JSON stdout. Pretty output includes the selected
+version and V2 escape command in next steps; existing quiet behavior is preserved.
+
+New scaffolds record local application metadata in `.agora/engine.json`, including
+template-only clones. This is not a remote project property. Env writes preserve
+that version and reject conflicting overrides. Old workspaces without metadata
+are not inferred from SDK dependencies or migrated; their env-write result uses
+an empty `engineVersion`. Direct API commands remain V3-only and honor explicit
+selection, local workspace metadata and saved preferences. Explicit resource
+selection avoids inheriting another app's metadata. Offline `convoai schema`
+remains inspectable independently of the selected engine.
+
+MCP `agora.init`, `agora.quickstart.create` and `agora.quickstart.env_write` accept
+an optional string `engineVersion` with the same checks. Per-call choices do not
+leak to later MCP calls. MCP never prompts or saves an interactive preference.
+
+### Recipe engine version metadata
+
+Recipe details can declare `cli.engineVersions` for supported v2/v3 refs and
+optional env/install/run overrides. Version-aware recipe init uses flag, env,
+declared ref, saved preference, then declared v3 (otherwise v2), in that order.
+Conflicts fail before cloning; successful init records `.agora/engine.json` and
+returns engine selection guidance. Legacy recipes without metadata retain their
+no-selector behavior. See [catalog contract](recipe-engine-versions.md).

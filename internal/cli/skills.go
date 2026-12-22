@@ -32,6 +32,21 @@ type skill struct {
 func skillsCatalog() []skill {
 	return []skill{
 		{
+			ID:          "create-platform-app",
+			Title:       "Create a V3 Platform management app",
+			Description: "Scaffold the nested Platform app for saved agents, sessions, secrets, numbers and campaigns.",
+			Category:    "scaffold",
+			Tags:        []string{"platform", "convoai", "v3", "init"},
+			Steps: []string{
+				"agora login",
+				"agora init my-platform --template nextjs --scenario platform --project my-project --json",
+				"Configure server-only AGORA_CUSTOMER_ID and AGORA_CUSTOMER_SECRET if envStatus is credentials-required.",
+				"Run the returned nextSteps from the platform/ directory; do not use root RTC env files.",
+			},
+			NextSteps: []string{"Use agora convoai schema --json for the pinned V3 contract; validate request files with --dry-run before deployment.", "Keep saved agent_id separate from the active agent_session_id.", "Platform requires global V3 and selects it automatically, including when the saved default is V2."},
+			DocsURL:   "https://agoraio.github.io/cli/convoai-v3.html",
+		},
+		{
 			ID:          "create-nextjs-video-app",
 			Title:       "Create a Next.js video app",
 			Description: "Create a runnable Next.js one-to-one RTC audio and video call.",
@@ -62,6 +77,7 @@ func skillsCatalog() []skill {
 			NextSteps: []string{
 				"Open http://localhost:3000 to verify the app boots.",
 				"Run agora project doctor --feature convoai --deep --json to validate project and quickstart readiness.",
+				"Read engineSelection and follow nextSteps in setup JSON for the selected project and template. Use --engine-version 2 or --engine-version 3 for explicit selection. V2 remains maintained; selecting a version does not migrate an existing app.",
 			},
 		},
 		{
@@ -76,8 +92,9 @@ func skillsCatalog() []skill {
 				"cd my-voice-agent/server && pip install -r requirements.txt",
 			},
 			NextSteps: []string{
-				"Configure your model provider keys in server/.env (already created with Agora App ID + Certificate).",
+				"Follow the env path and provider-credential guidance returned by init --json. Keep provider keys server-side.",
 				"Run agora project doctor --feature convoai --json before going live.",
+				"Read engineSelection and follow nextSteps in setup JSON for the selected project and template. Use --engine-version 2 or --engine-version 3 for explicit selection. V2 remains maintained; selecting a version does not migrate an existing app.",
 			},
 		},
 		{
@@ -92,8 +109,9 @@ func skillsCatalog() []skill {
 				"cd my-go-voice-agent && make setup && make dev",
 			},
 			NextSteps: []string{
-				"Configure your model provider keys in server/.env (already created with Agora App ID + Certificate).",
+				"Follow the env path and provider-credential guidance returned by init --json. Keep provider keys server-side.",
 				"Run agora project doctor --feature convoai --json before going live.",
+				"Read engineSelection and follow nextSteps in setup JSON for the selected project and template. Use --engine-version 2 or --engine-version 3 for explicit selection. V2 remains maintained; selecting a version does not migrate an existing app.",
 			},
 		},
 		{

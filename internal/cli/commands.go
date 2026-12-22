@@ -16,10 +16,11 @@ func (a *App) buildRoot() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "agora",
 		Short: "Manage Agora auth, projects, quickstarts, and developer workflows",
-		Long: `Agora CLI manages three distinct workflows:
+		Long: `Agora CLI supports these developer workflows:
 
   auth        Authenticate this machine with Agora Console
   project     Manage remote Agora project resources and env values
+  convoai     Manage V3 agents, sessions, secrets, numbers and campaigns
   quickstart  Clone official standalone quickstart repositories
   recipes     Discover official Agora recipe repositories
   init        Create a project and quickstart in one onboarding flow
@@ -81,6 +82,7 @@ Use "agora --help --all --json" for a machine-readable command tree (agent tooli
 		SuggestionsMinimumDistance: 2,
 	}
 	root.Version = formattedVersion()
+	root.PersistentFlags().StringVar(&a.rootEngineVersion, "engine-version", "", "Conversational AI engine for this operation: 2 or 3; does not migrate existing apps")
 	root.PersistentFlags().StringVar(&a.rootOutput, "output", "", "output mode for command results: pretty or json")
 	root.PersistentFlags().BoolVar(&a.rootJSON, "json", false, "shortcut for --output json")
 	root.PersistentFlags().BoolVar(&a.rootPrettyJSON, "pretty", false, "pretty-print JSON output when used with --json")
@@ -101,6 +103,7 @@ Use "agora --help --all --json" for a machine-readable command tree (agent tooli
 	root.AddCommand(a.buildAuthCommand())
 	root.AddCommand(a.buildConfigCommand())
 	root.AddCommand(a.buildProjectCommand())
+	root.AddCommand(a.buildConvoAICommand())
 	root.AddCommand(a.buildQuickstartCommand())
 	root.AddCommand(a.buildRecipesCommand())
 	root.AddCommand(a.buildInitCommand())
@@ -251,12 +254,14 @@ func (a *App) buildUpgradeCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "upgrade",
 		Aliases: []string{"update", "self-update"},
-		Short:   "Upgrade Agora CLI in place when installer-managed; otherwise print upgrade guidance",
+		Short:   "Upgrade an installer-managed or global npm installation of Agora CLI",
 		Long: `Upgrade Agora CLI to the latest release.
 
 When the binary was installed with install.sh / install.ps1, this command performs an in-place self-update: download the new archive, verify its SHA-256 against the published checksums.txt, and atomically replace the running binary. The same primitives the installer uses.
 
-For Homebrew, npm, and other package-manager-managed installs, the command prints the recommended upgrade command and exits successfully (status: "manual"). It will not shadow a managed install.
+For a global npm installation, update the running installation to the latest npm release using npm.
+
+For Homebrew and other managed installs, the command prints the recommended upgrade command and exits successfully (status: "manual"). It will not shadow a managed install.
 
 Use --check to resolve the latest version and report what would happen without writing anything.
 
@@ -498,6 +503,7 @@ func (a *App) buildConfigCommand() *cobra.Command {
 	var cfg appConfig
 	cfg = a.cfg
 	var telemetryEnabled, browserAutoOpen, debug bool
+	var engineDefault string
 	update := &cobra.Command{
 		Use:   "update",
 		Short: "Update persisted CLI defaults",
@@ -509,6 +515,12 @@ func (a *App) buildConfigCommand() *cobra.Command {
 `),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			next := a.cfg
+			if cmd.Flags().Changed("engine-version") {
+				if engineDefault != "auto" && !engineVersionValid(engineDefault) {
+					return &cliError{Code: "ENGINE_VERSION_INVALID", Message: "Persisted engine version must be auto, 2 or 3."}
+				}
+				next.EngineVersion = engineDefault
+			}
 			if cmd.Flags().Changed("telemetry-enabled") {
 				next.TelemetryEnabled = telemetryEnabled
 			}
@@ -539,6 +551,7 @@ func (a *App) buildConfigCommand() *cobra.Command {
 			return renderResult(cmd, "config update", next)
 		},
 	}
+	update.Flags().StringVar(&engineDefault, "engine-version", "auto", "default for new supported quickstarts and recipes: auto, 2 or 3; existing apps unchanged")
 	update.Flags().BoolVar(&telemetryEnabled, "telemetry-enabled", false, "persist telemetry preference; use --telemetry-enabled=false to disable")
 	update.Flags().BoolVar(&browserAutoOpen, "browser-auto-open", false, "persist browser auto-open preference; use --browser-auto-open=false to disable")
 	update.Flags().StringVar(&cfg.LogLevel, "log-level", cfg.LogLevel, "persist default log level")

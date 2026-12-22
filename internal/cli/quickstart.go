@@ -28,6 +28,7 @@ type quickstartManifest struct {
 
 type quickstartTemplate struct {
 	ID               string
+	AppDir           string // relative application directory; empty means checkout root
 	Template         string
 	Scenario         string
 	DefaultScenario  bool
@@ -65,7 +66,7 @@ type quickstartEnvLayout struct {
 }
 
 func quickstartTemplates() []quickstartTemplate {
-	return []quickstartTemplate{
+	templates := []quickstartTemplate{
 		{
 			ID:               "nextjs",
 			Template:         "nextjs",
@@ -217,6 +218,7 @@ func quickstartTemplates() []quickstartTemplate {
 			Available:      true,
 		},
 	}
+	return appendPlatformQuickstarts(templates)
 }
 
 func findQuickstartTemplate(id string) (*quickstartTemplate, bool) {
@@ -331,6 +333,7 @@ func (a *App) buildQuickstartList() *cobra.Command {
 					continue
 				}
 				items = append(items, map[string]any{
+					"appDir":           template.AppDir,
 					"available":        template.Available,
 					"description":      template.Description,
 					"docsUrl":          quickstartDocsURL(template, a.authRegion()),
@@ -550,6 +553,13 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		return nil, err
 	}
 
+	initialRegion, err := a.engineRegion()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := a.selectEngine(template, ref, initialRegion); err != nil {
+		return nil, err
+	}
 	var boundProject *projectTarget
 	if !templateOnly {
 		if target, ok, err := a.resolveOptionalProjectTarget(explicitProject, ""); err != nil {
@@ -584,6 +594,21 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		}
 	}
 
+	region, err := a.engineRegion()
+	if err != nil {
+		return nil, err
+	}
+	if boundProject != nil {
+		region = boundProject.region
+	}
+	engine, err := a.selectEngine(template, ref, region)
+	if err != nil {
+		return nil, err
+	}
+	ref = engine.Ref
+	if engine.EngineVersion != "" {
+		progress.emit("engine:selected", "Using engine v"+engine.EngineVersion+"; use --engine-version 2 for a new v2 app.", engineGuidance(engine, template.Template))
+	}
 	repoURL, overrideKey, err := a.quickstartRepoURL(template)
 	if err != nil {
 		return nil, err
@@ -597,15 +622,24 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 	}
 
 	written := []string{}
+	if engine.EngineVersion != "" {
+		if err := writeEngineSelection(absTarget, engine); err != nil {
+			return nil, err
+		}
+		written = append(written, engineSelectionPath)
+	}
 	envStatus := "template-only"
 	envPath := ""
+	layout, hasEnvLayout := template.defaultEnvLayout()
 	if boundProject != nil {
-		layout, ok := template.defaultEnvLayout()
-		if !ok {
+		if !hasEnvLayout {
 			return nil, &cliError{Message: fmt.Sprintf("Quickstart template %q does not define an env target yet.", template.ID), Code: "QUICKSTART_TEMPLATE_ENV_UNSUPPORTED"}
 		}
 		op.beginStage(analyticsStageEnvWrite)
-		writtenPath, _, err := seedQuickstartEnv(absTarget, template, layout, boundProject.project)
+		writtenPath, _, err := seedQuickstartEnv(absTarget, template, layout, boundProject.project, a.env)
+		if err == nil && template.Scenario == "voice-agent" {
+			err = syncQuickstartRegion(filepath.Join(absTarget, filepath.FromSlash(writtenPath)), region, regionExamplePath(absTarget, layout.EnvExamplePath))
+		}
 		if err != nil {
 			if cleanupErr := os.RemoveAll(absTarget); cleanupErr != nil {
 				return nil, fmt.Errorf("failed to configure quickstart env after clone: %v; cleanup also failed for %s: %v", err, absTarget, cleanupErr)
@@ -628,6 +662,9 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 			return nil, fmt.Errorf("failed to write .agora project metadata after clone: %v; removed %s", err, absTarget)
 		}
 		envStatus = "configured"
+		if template.Scenario == "platform" && !platformCredentialsReady(absTarget, template) {
+			envStatus = "credentials-required"
+		}
 		envPath = writtenPath
 		written = append(written, writtenPath, filepath.ToSlash(filepath.Join(localAgoraDirName, localProjectFileName)))
 	}
@@ -642,6 +679,7 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		"envStatus":        envStatus,
 		"metadataPath":     "",
 		"path":             absTarget,
+		"appDir":           template.AppDir,
 		"projectId":        nil,
 		"projectName":      nil,
 		"runtime":          template.Runtime,
@@ -653,6 +691,29 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		"written":          written,
 		"nextSteps":        setup.NextSteps,
 		"ref":              ref,
+	}
+	if engine.EngineVersion != "" {
+		result["engineVersion"] = engine.EngineVersion
+		result["engineSelection"] = engineGuidance(engine, template.Template)
+		message := "# Engine v" + engine.EngineVersion + " selected."
+		if engine.EngineVersion == "3" {
+			message += " For a separate v2 app: agora init my-v2-agent --template " + template.Template + " --engine-version 2"
+		}
+		result["nextSteps"] = append(setup.NextSteps, message)
+	}
+	if template.Scenario == "voice-agent" && engine.EngineVersion == "2" && region == regionCN {
+		capability, err := inspectRegionCapabilities(regionExamplePath(absTarget, layout.EnvExamplePath))
+		if err != nil {
+			return nil, err
+		}
+		applyRegionalSetupResult(result, capability)
+		if boundProject == nil && capability.Area {
+			result["nextSteps"] = append([]string{"# Set AGORA_AREA to your project's Console region in the app env file when configuring this template-only clone."}, result["nextSteps"].([]string)...)
+		}
+	}
+
+	if len(setup.Dependencies) > 0 {
+		result["dependencies"] = setup.Dependencies
 	}
 	if setup.PackageManager != nil {
 		result["packageManager"] = setup.PackageManager
@@ -715,6 +776,9 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 		return nil, fmt.Errorf("%s is not a directory.", absTarget)
 	}
 
+	if scenario == "platform" && filepath.Base(absTarget) == "platform" {
+		absTarget = filepath.Dir(absTarget)
+	}
 	template, layout, err := resolveQuickstartEnvWriteTarget(absTarget, templateID, scenario)
 	if err != nil {
 		return nil, err
@@ -727,9 +791,18 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 		return nil, errNoProjectSelected
 	}
 
-	envPath, status, err := seedQuickstartEnv(absTarget, template, layout, target.project)
+	engine, err := a.checkExistingEngine(absTarget, template, target.region)
 	if err != nil {
 		return nil, err
+	}
+	envPath, status, err := seedQuickstartEnv(absTarget, template, layout, target.project, a.env)
+	if err != nil {
+		return nil, err
+	}
+	if template.Scenario == "voice-agent" {
+		if err := syncQuickstartRegion(filepath.Join(absTarget, filepath.FromSlash(envPath)), target.region, regionExamplePath(absTarget, layout.EnvExamplePath)); err != nil {
+			return nil, err
+		}
 	}
 	// Rewriting credentials in an existing scaffold keeps the original init operation.
 	existing, _ := loadLocalProjectBinding(absTarget)
@@ -744,11 +817,13 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 	}); err != nil {
 		return nil, err
 	}
-	return map[string]any{
+	result := map[string]any{
 		"action":           "env-write",
+		"engineVersion":    engine.EngineVersion,
 		"envPath":          envPath,
 		"metadataPath":     filepath.ToSlash(filepath.Join(localAgoraDirName, localProjectFileName)),
 		"path":             absTarget,
+		"appDir":           template.AppDir,
 		"projectId":        target.project.ProjectID,
 		"projectName":      target.project.Name,
 		"status":           status,
@@ -756,7 +831,19 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 		"scenario":         template.Scenario,
 		"requiredFeatures": append([]string{}, template.RequiredFeatures...),
 		"title":            template.Title,
-	}, nil
+	}
+	if template.Scenario == "voice-agent" && target.region == regionCN {
+		examplePath := ""
+		if layout.EnvExamplePath != "" {
+			examplePath = filepath.Join(absTarget, filepath.FromSlash(layout.EnvExamplePath))
+		}
+		capability, err := inspectRegionCapabilities(examplePath)
+		if err != nil {
+			return nil, err
+		}
+		applyRegionalSetupResult(result, capability)
+	}
+	return result, nil
 }
 
 // quickstartRepoOverrideKey returns the env var name that overrides the
@@ -791,7 +878,11 @@ func quickstartDocsURL(template quickstartTemplate, region string) string {
 // supplied the override (empty when none was used), and an error if the
 // override is set to a malformed value.
 func (a *App) quickstartRepoURL(template quickstartTemplate) (string, string, error) {
-	key := quickstartRepoOverrideKey(template.ID)
+	overrideID := template.ID
+	if template.AppDir != "" {
+		overrideID = template.Template
+	}
+	key := quickstartRepoOverrideKey(overrideID)
 	if override := strings.TrimSpace(a.env[key]); override != "" {
 		if err := validateRepoOverrideURL(override); err != nil {
 			return "", "", &cliError{
@@ -931,6 +1022,10 @@ func readQuickstartManifest(root string) (quickstartManifest, bool, error) {
 }
 
 func validateRequiredQuickstartManifest(root string, expected quickstartTemplate) error {
+	if expected.AppDir != "" {
+		_, err := quickstartAppRoot(root, expected)
+		return err
+	}
 	if expected.DefaultScenario {
 		return nil
 	}
@@ -966,6 +1061,9 @@ func quickstartSelectionMismatch(leftName string, left quickstartTemplate, right
 }
 
 func resolveQuickstartTemplateForPath(root, explicitTemplate, explicitScenario string) (quickstartTemplate, error) {
+	if explicitScenario == "platform" {
+		return resolvePlatformTemplate(root, explicitTemplate)
+	}
 	manifest, foundManifest, err := readQuickstartManifest(root)
 	if err != nil {
 		return quickstartTemplate{}, err
@@ -975,6 +1073,9 @@ func resolveQuickstartTemplateForPath(root, explicitTemplate, explicitScenario s
 		return quickstartTemplate{}, err
 	}
 	foundBinding = foundBinding && bindingRoot == root && strings.TrimSpace(binding.Template) != ""
+	if explicitScenario == "" && binding.Scenario == "platform" {
+		foundBinding = false
+	}
 
 	// Keep missing fields unset until all sources have been reconciled. A
 	// template-only flag or legacy binding must not invent a default scenario
@@ -1052,6 +1153,13 @@ func (template quickstartTemplate) defaultEnvLayout() (quickstartEnvLayout, bool
 }
 
 func quickstartEnvLayoutForPath(root string, template quickstartTemplate) (quickstartEnvLayout, bool) {
+	if template.AppDir != "" {
+		var err error
+		root, err = quickstartAppRoot(root, template)
+		if err != nil {
+			return quickstartEnvLayout{}, false
+		}
+	}
 	for _, layout := range template.EnvLayouts {
 		if matchesQuickstartEnvLayout(root, layout) {
 			return layout, true
@@ -1076,7 +1184,7 @@ func matchesQuickstartEnvLayout(root string, layout quickstartEnvLayout) bool {
 func quickstartEnvLayoutForEnvPath(template quickstartTemplate, envPath string) (quickstartEnvLayout, bool) {
 	wanted := filepath.ToSlash(filepath.Clean(envPath))
 	for _, layout := range template.EnvLayouts {
-		if filepath.ToSlash(filepath.Clean(layout.EnvTargetPath)) == wanted {
+		if filepath.ToSlash(filepath.Clean(filepath.Join(template.AppDir, layout.EnvTargetPath))) == wanted {
 			return layout, true
 		}
 	}
@@ -1094,6 +1202,11 @@ func resolveQuickstartEnvWriteTarget(root, explicitTemplate, explicitScenario st
 		return quickstartTemplate{}, quickstartEnvLayout{}, err
 	}
 
+	if template.AppDir != "" {
+		if _, err := quickstartAppRoot(root, template); err != nil {
+			return quickstartTemplate{}, quickstartEnvLayout{}, err
+		}
+	}
 	if foundBinding && bindingRoot == root && strings.TrimSpace(binding.EnvPath) != "" {
 		if layout, ok := quickstartEnvLayoutForEnvPath(template, binding.EnvPath); ok {
 			return template, layout, nil
@@ -1109,7 +1222,10 @@ func resolveQuickstartEnvWriteTarget(root, explicitTemplate, explicitScenario st
 	return template, layout, nil
 }
 
-func seedQuickstartEnv(root string, template quickstartTemplate, layout quickstartEnvLayout, project projectDetail) (string, string, error) {
+func seedQuickstartEnv(root string, template quickstartTemplate, layout quickstartEnvLayout, project projectDetail, env ...map[string]string) (string, string, error) {
+	if template.Scenario == "platform" {
+		return seedPlatformEnv(root, template, layout, project, env...)
+	}
 	if layout.EnvTargetPath == "" {
 		return "", "", &cliError{Message: fmt.Sprintf("Quickstart template %q does not define an env target yet.", template.ID), Code: "QUICKSTART_TEMPLATE_ENV_UNSUPPORTED"}
 	}

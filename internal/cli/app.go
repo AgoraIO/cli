@@ -142,6 +142,7 @@ type App struct {
 	cfg                     appConfig
 	cfgState                configState
 	rootOutput              string
+	rootEngineVersion       string
 	rootJSON                bool
 	rootPrettyJSON          bool
 	rootQuiet               bool

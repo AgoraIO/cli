@@ -231,50 +231,44 @@ Tagging `v0.2.1` (or any `v*` semver tag) triggers the release workflow automati
 | `open` browser launch | Auto-open happens only in interactive pretty TTY sessions outside CI. Use `--browser` to force opening or `--no-browser` for URL-only behavior. |
 | App certificate required | `quickstart env write` and `init` fail env injection if the project has no certificate |
 
-## npm Distribution (Node Wrapper)
+## npm distribution
 
-The Go binary is also distributed via npm as `agoraio-cli`. The packaging lives entirely in this repo under `packaging/npm/`.
+See [Native Agora CLI distribution through npm](docs/npm-distribution.md) for package layout, native command entry points, release ownership and local verification.
 
-**Structure:**
-```
-packaging/npm/
-  agoraio-cli/              ← the published npm package (Node shim only)
-    bin/agora.js            ← entry point: resolves platform binary and spawns it
-    package.json            ← optionalDependencies for all 6 platforms
-  agoraio-cli-darwin-arm64/ ← one unscoped package per platform
-  agoraio-cli-darwin-x64/
-  agoraio-cli-linux-arm64/
-  agoraio-cli-linux-x64/
-  agoraio-cli-win32-x64/
-  agoraio-cli-win32-arm64/
-    package.json            ← os/cpu fields restrict install to matching platform
-    bin/                    ← .gitignored; populated by CI at release time
-```
+## Conversational AI V3
 
-**How it works:**
-1. `npm install -g agoraio-cli` installs the shim + the matching platform package via `optionalDependencies`
-2. `bin/agora.js` resolves `agoraio-cli-<platform>/bin/agora` and `spawnSync`s it with all args inherited
-3. If the platform package is missing, the shim prints a helpful error pointing to Homebrew or GitHub releases
+`convoai` manages Platform agents, sessions, secrets, numbers and campaigns.
+Its pinned engineering contract is `internal/cli/convoai/openapi.json`;
+`convoai/SOURCE.md` records provenance and schema discrepancies. Update the
+contract and tests together. Product V3 uses `/v1/projects` on the GA origins.
+Do not replace agent IDs with session IDs: saved agents use UUIDs, active
+sessions use `agent_session_id`. Never echo request bodies or raw API errors.
 
-**Release flow (automated and active):** the `publish-npm` job in `release.yml`:
-1. Downloads release archives (`agora-cli_v*`, v0.2.1+) and `checksums.txt` from the GitHub release
-2. Verifies SHA-256 of every archive against `checksums.txt`; fails the job on mismatch
-3. Extracts the binary for each platform into the corresponding package's `bin/`
-4. Stamps the tag version into all `package.json` files (wrapper + 6 platform packages, including `optionalDependencies` values)
-5. Publishes all 6 platform packages with `NPM_TOKEN`, then publishes the wrapper package with `npm publish --provenance` via npm trusted publishing
-6. Smoke-tests the published wrapper with `npx --yes agoraio-cli@<tag> --version` (retry/backoff for registry propagation)
+`convoai --dry-run` is local request validation only. It must not authenticate,
+resolve projects, call APIs or print submitted credentials. REST customer keys
+and ConvoAI tokens are independent of Console OAuth sessions. The engineering
+migration utility remains an integration dependency; do not invent a competing
+legacy converter. See `docs/convoai-v3.md` for supported behavior.
 
-**Prerequisites:**
-- npm **Trusted Publisher** configured on `agoraio-cli`, pointing at repo `AgoraIO/cli` and workflow `release.yml`.
-- `NPM_TOKEN` GitHub secret with publish access to all six `agoraio-cli-*` platform packages.
-- `id-token: write` workflow permission (already set in `release.yml`) — required for wrapper trusted publishing and provenance.
+Quickstart definitions use `AppDir` for nested applications. Platform uses
+`platform/` for Go, Python and Next.js, reuses existing repository overrides,
+and keeps root RTC files intact. Validate markers and reject symlink escapes
+before writing server-only customer credentials. Do not require an App
+Certificate or provision RTC/RTM for Platform. Keep voice-agent the default;
+`--template-only` must not resolve projects or write env files.
 
-**Manual dry-run:** the workflow exposes `workflow_dispatch` with a `dry_run` input that runs `npm publish --dry-run` against a synthetic version, validating packaging without publishing.
-
-**Installing from npm (users):**
-```bash
-npm install -g agoraio-cli   # installs shim + native binary for current platform
-npx agoraio-cli --help       # or via npx without global install
-```
-
-The shell installer remains the primary install mechanism. npm is a convenience path for developers already in a Node.js ecosystem and benefits from the supply-chain provenance attestations attached at publish time.
+Engine version is local application metadata, not a remote Agora project field.
+New supported quickstarts use v3/main; v2 is explicitly available on v2.
+Setup follows the project's Console region; regions without v3 use v2, including
+explicitly mapped v2 recipes. Platform and direct v3 operations remain blocked
+there. Gate area writes and provider guidance on the cloned env example. If it
+declares AGORA_AREA, setup/env writes set CN for the cn context; global
+resets an existing CN value to US and otherwise preserves the example area.
+Never write provider key values. Report provider requirements only when the
+example declares the relevant LLM_API_KEY/TTS_API_KEY contract. Older templates
+retain their existing behavior; do not claim scaffold success proves app support. Env writes update region but never relabel unrecorded apps or
+migrate SDK versions. Do not claim scaffold success proves live compatibility. Respect explicit overrides and
+`.agora/engine.json`; never infer legacy app versions or migrate code during env
+writes. Recipes with catalog `cli.engineVersions` support deterministic version/ref
+selection and per-version env/setup metadata. Legacy recipes keep their no-selector
+behavior. See `docs/recipe-engine-versions.md`. Maintain JSON-only stdout and the engineSelection guidance fields.

@@ -14,7 +14,7 @@ This catalog is the source of truth for stable codes. CI runs `make snapshot-err
 
 | Code | Exit | Meaning | Recovery |
 |------|------|---------|----------|
-| `AUTH_UNAUTHENTICATED` | 3 | No usable local session exists. | Run `agora login`. |
+| `AUTH_UNAUTHENTICATED` | 3 | No usable authentication exists. | For Console commands run `agora login`; for `convoai`, configure REST customer credentials or a ConvoAI token. |
 | `AUTH_SESSION_EXPIRED` | 3 | The stored session is expired or rejected after refresh. | Run `agora login` again. |
 | `AUTH_OAUTH_EXCHANGE_FAILED` | 1 | The OAuth token endpoint rejected the authorization-code or refresh-token exchange. | Retry login; if persistent, file a bug with the HTTP status and request ID. |
 | `AUTH_OAUTH_RESPONSE_INVALID` | 1 | The OAuth token endpoint returned a response missing required token fields. | Retry login; if persistent, file a bug. |
@@ -31,6 +31,14 @@ This catalog is the source of truth for stable codes. CI runs `make snapshot-err
 | `PROJECT_ENV_TEMPLATE_UNKNOWN` | 1 | The `--template` value for `project env write` is not supported. | Use `nextjs` or `standard`. |
 | `PROJECT_NOT_READY` | 1 | `project doctor` could not surface a more specific issue. | Re-run `project doctor` for details. |
 | `PROJECT_TEMPLATE_UNKNOWN` | 1 | `project create --template` is not a known project scenario preset. | Use `video-call` or `voice-agent`; inspect `agora introspect --json` for the current catalog. |
+
+### Engine selection
+
+| Code | Exit | Meaning | Recovery |
+|------|------|---------|----------|
+| `ENGINE_VERSION_INVALID` | 1 | Invalid version or local engine metadata. | Use 2 or 3; persisted defaults also accept auto. Restore invalid metadata without assuming that editing it migrates code. |
+| `ENGINE_VERSION_CONFLICT` | 1 | Ref, workspace or scenario conflicts with the requested version. | Preserve the recorded app version or create a separate scaffold with the desired version. |
+| `ENGINE_VERSION_UNSUPPORTED` | 1 | Version unavailable for this region, scenario or command. | Use v2 or v3 only in supported configured regions; Platform/API management requires v3. For unsupported regions obtain a verified setup from its owners; selecting v2 does not fix routing. Recipes currently do not support this selector. |
 
 ### Quickstart / init
 
@@ -136,3 +144,15 @@ Some doctor codes are generated from the feature name at runtime. Agents should 
 Failures returned by the Agora API preserve the upstream `code`, `httpStatus`, and `requestId` in the envelope when present. Agents should treat any `error.code` not in this catalog and not matching a dynamic prefix as a passthrough from the API and log/escalate it rather than handling it.
 
 Common API error codes are not enumerated here because they may evolve independently of the CLI; consult the API documentation when handling them programmatically.
+
+### Conversational AI V3
+
+| Code | Exit | Meaning | Recovery |
+| --- | --- | --- | --- |
+| `CONVOAI_INVALID_CONFIG` | 1 | Invalid request, identifier, credential setup or endpoint. | Check the pinned schema and retry with `--dry-run`. |
+| `CONVOAI_CONTRACT_ERROR` | 1 | Bundled schema cannot compile. | Report the CLI version to maintainers. |
+| `CONVOAI_CONNECTION_FAILED` | 1 | Transport failure or timeout; mutation outcome can be unknown. | Check endpoint/connectivity; inspect resource state before retrying. |
+| `CONVOAI_INVALID_RESPONSE` | 1 | Success response violates the pinned schema. | Retain request ID; inspect state and report contract mismatch. |
+| `CONVOAI_API_ERROR` | 1 | Platform rejected the request. | Use HTTP status and request ID; 412 requires re-read/new ETag; 409 requires conflict inspection. |
+| `CONVOAI_MIGRATION_UNAVAILABLE` | 1 | Engineering converter has no available integration interface. | Preserve originals, obtain approved converter, validate its output with `--dry-run`. |
+| `QUICKSTART_PLATFORM_LAYOUT` | 1 | Nested Platform app is missing, invalid or unsafe. | Select supported template and `--ref main`; verify markers and env.example, remove symlink escapes. |
