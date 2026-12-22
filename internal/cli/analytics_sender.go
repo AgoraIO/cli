@@ -249,10 +249,6 @@ func validAnalyticsEvent(e analyticsEvent) bool {
 			if len(str) > 20 || !analyticsPlatformPattern.MatchString(str) {
 				return false
 			}
-		case "engine_version":
-			if !engineVersionValid(str) {
-				return false
-			}
 		case "cli_version":
 			if !analyticsVersionPattern.MatchString(str) {
 				return false

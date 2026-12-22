@@ -20,15 +20,6 @@ capture modes also exclude Agora App IDs. In v0.2.11, some project creation
 and init events in `full` mode can include Agora App IDs, which can be
 associated with Agora projects and companies. See [Regions](#regions).
 
-Init analytics can include optional `engine_version`, the string `"2"` or `"3"`,
-once a quickstart or version-aware recipe has resolved its engine selection.
-This property is available in both `full` and `aggregate` modes; opt-outs still
-apply. Unresolved selections and recipes without version metadata omit it.
-Raw Git refs, project identifiers and credentials are not added for this purpose.
-This measures engine selection during `init`, not every CLI command, active
-applications or live conversations. An initial event emitted before selection
-can omit the property; use later stage/result events for resolved-version counts.
-
 Recipe init attempts are labeled as Recipe usage even if the catalog lookup
 fails. Only attempts with a confirmed public catalog entry include a Recipe ID.
 When reporting per-Recipe results, show unconfirmed attempts separately.
