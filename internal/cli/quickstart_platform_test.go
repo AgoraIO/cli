@@ -31,23 +31,8 @@ func TestCLIPlatformQuickstartScenarios(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			root := t.TempDir()
 			home := t.TempDir()
-			if kind == "go" && runtime.GOOS == "linux" {
-				// Go reads telemetry mode from the user config directory, not
-				// from a settable GOTELEMETRY environment variable. Seed off
-				// before runtime probes launch Go, so background telemetry
-				// cannot recreate files while t.TempDir cleanup removes home.
-				telemetryDir := filepath.Join(home, "go", "telemetry")
-				if err := os.MkdirAll(telemetryDir, 0o700); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(filepath.Join(telemetryDir, "mode"), []byte("off\n"), 0o600); err != nil {
-					t.Fatal(err)
-				}
-				probe := exec.Command("go", "env", "GOTELEMETRY")
-				probe.Env = helperEnv(os.Environ(), map[string]string{"XDG_CONFIG_HOME": home})
-				if out, err := probe.CombinedOutput(); err != nil || strings.TrimSpace(string(out)) != "off" {
-					t.Fatalf("test Go telemetry must be off: %s (%v)", out, err)
-				}
+			if kind == "go" {
+				disableFixtureGoTelemetry(t, home)
 			}
 			repo := createLocalGitRepo(t, platformFixture(kind))
 			api := newFakeCLIBFF()
@@ -122,6 +107,9 @@ func TestCLIPlatformQuickstartScenarios(t *testing.T) {
 			// Template-only ignores credentials and project lookups entirely.
 			env["AGORA_API_BASE_URL"] = "http://127.0.0.1:1"
 			env["XDG_CONFIG_HOME"] = t.TempDir()
+			if kind == "go" {
+				disableFixtureGoTelemetry(t, env["XDG_CONFIG_HOME"])
+			}
 			offline := filepath.Join(root, "offline")
 			result = runCLI(t, []string{"quickstart", "create", "offline", "--template", kind, "--scenario", "platform", "--template-only", "--dir", offline, "--json"}, cliRunOptions{env: env, workdir: root})
 			if result.exitCode != 0 {
@@ -219,5 +207,26 @@ func TestCLIPlatformRefSelectionAndRTCDefault(t *testing.T) {
 	selected, err := resolveQuickstartTemplateForPath(filepath.Join(root, "v3"), "go", "")
 	if err != nil || selected.Scenario != "voice-agent" {
 		t.Fatalf("mixed root default=%s err=%v", selected.Scenario, err)
+	}
+}
+
+// Each Linux config home used by a real Go runtime probe needs its own mode
+// file. GOTELEMETRY is a go env result, not a supported override variable.
+func disableFixtureGoTelemetry(t *testing.T, home string) {
+	t.Helper()
+	if runtime.GOOS != "linux" {
+		return
+	}
+	telemetryDir := filepath.Join(home, "go", "telemetry")
+	if err := os.MkdirAll(telemetryDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(telemetryDir, "mode"), []byte("off\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	probe := exec.Command("go", "env", "GOTELEMETRY")
+	probe.Env = helperEnv(os.Environ(), map[string]string{"XDG_CONFIG_HOME": home})
+	if out, err := probe.CombinedOutput(); err != nil || strings.TrimSpace(string(out)) != "off" {
+		t.Fatalf("test Go telemetry must be off: %s (%v)", out, err)
 	}
 }
