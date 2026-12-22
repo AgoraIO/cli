@@ -237,6 +237,7 @@ func (a *App) initRecipeProject(name, targetDir string, recipe recipeDetail, exi
 	if err != nil {
 		return nil, err
 	}
+	op.setEngineVersion(engine.EngineVersion)
 	if engine.EngineVersion != "" {
 		progress.emit("engine:selected", "Using recipe engine v"+engine.EngineVersion, recipeEngineGuidance(engine, recipe.Slug))
 	}

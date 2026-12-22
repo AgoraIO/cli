@@ -30,6 +30,8 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ### Added
 
+- Include the resolved v2/v3 engine selection in existing init telemetry when available, respecting capture modes and opt-outs. This measures setup selection, not live conversation usage. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
 - Support v2/v3 recipes through explicit catalog `cli.engineVersions` mappings, with CLI/MCP engine selection, per-version env/setup metadata and local engine records. Each version uses its declared ref: for example, v2 → `v2` and v3 → `main`, or v2 → `main` for a v2-only recipe. A missing version branch never triggers an automatic fallback to `main`; undeclared versions and conflicting refs fail before setup. Legacy recipes without mappings keep their existing no-selector behavior. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 - Add V2/V3 quickstart selection with `--engine-version`, `AGORA_ENGINE_VERSION`, remembered global defaults, regional compatibility guards, local app metadata and machine-readable recovery guidance. V3 uses main and maintained V2 uses v2; existing apps are not migrated. ([#101](https://github.com/AgoraIO/cli/pull/101))

@@ -42,7 +42,7 @@ var analyticsModes = []string{analyticsModeOff, analyticsModeAggregate, analytic
 
 // analyticsAggregateProperties are the only properties an aggregate-mode
 // event may carry.
-var analyticsAggregateProperties = []string{"command", "outcome", "error_code", "exit_code", "stage", "failed_stage", "duration_ms", "cli_version", "os", "arch", "invocation_channel", "agent_family", "agent_surface", "agent_detection_source", "source_type", "source_id", "recipe_id", "project_action", "result_count", "region"}
+var analyticsAggregateProperties = []string{"command", "outcome", "error_code", "exit_code", "stage", "failed_stage", "duration_ms", "cli_version", "os", "arch", "invocation_channel", "agent_family", "agent_surface", "agent_detection_source", "source_type", "source_id", "recipe_id", "project_action", "result_count", "region", "engine_version"}
 
 const analyticsSendTimeout = 10 * time.Second
 
@@ -496,6 +496,17 @@ func (op *analyticsOperation) bindingOperationID() string {
 		return ""
 	}
 	return op.id
+}
+
+// Only resolved init selections are captured; refs and resource identifiers are never sent.
+func (op *analyticsOperation) setEngineVersion(version string) {
+	if op == nil || op.command != "init" || !engineVersionValid(version) {
+		return
+	}
+	if op.properties == nil {
+		op.properties = make(map[string]any)
+	}
+	op.properties["engine_version"] = version
 }
 
 func (op *analyticsOperation) source(kind, id string) {

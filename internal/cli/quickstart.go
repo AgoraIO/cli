@@ -605,6 +605,7 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 	if err != nil {
 		return nil, err
 	}
+	op.setEngineVersion(engine.EngineVersion)
 	ref = engine.Ref
 	if engine.EngineVersion != "" {
 		progress.emit("engine:selected", "Using engine v"+engine.EngineVersion+"; use --engine-version 2 for a new v2 app.", engineGuidance(engine, template.Template))

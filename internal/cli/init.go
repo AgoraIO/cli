@@ -412,9 +412,11 @@ func (a *App) initProject(name, targetDir string, template quickstartTemplate, e
 	if len(refs) > 0 {
 		refSelection = refs[0]
 	}
-	if _, err := a.selectEngine(template, refSelection, region); err != nil {
+	engine, err := a.selectEngine(template, refSelection, region)
+	if err != nil {
 		return nil, err
 	}
+	op.setEngineVersion(engine.EngineVersion)
 	op.beginStage(analyticsStageLocalValidate)
 	if len(refs) > 0 {
 		if err := validateGitRef(refs[0]); err != nil {

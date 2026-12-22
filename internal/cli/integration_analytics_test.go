@@ -63,6 +63,9 @@ func TestCLIAnalyticsInitStagesAndFailure(t *testing.T) {
 					}
 					stages[stage] = true
 				}
+				if _, found := e.Properties["engine_version"]; found {
+					t.Fatalf("unversioned video-call flow inferred engine: %+v", e)
+				}
 				if e.Event == "cli_init_completed" {
 					finals++
 					want := "success"
