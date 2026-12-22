@@ -27,7 +27,7 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ### Added
 
-- Support catalog-declared v2/v3 recipes with explicit engine/ref selection, per-version env/setup metadata and local engine records. Preserve legacy recipes without version metadata. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Support v2/v3 recipes through explicit catalog `cli.engineVersions` mappings, with CLI/MCP engine selection, per-version env/setup metadata and local engine records. Each version uses its declared ref: for example, v2 → `v2` and v3 → `main`, or v2 → `main` for a v2-only recipe. A missing version branch never triggers an automatic fallback to `main`; undeclared versions and conflicting refs fail before setup. Legacy recipes without mappings keep their existing no-selector behavior. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 - Add V2/V3 quickstart selection with `--engine-version`, `AGORA_ENGINE_VERSION`, remembered global defaults, regional compatibility guards, local app metadata and machine-readable recovery guidance. V3 uses main and maintained V2 uses v2; existing apps are not migrated. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
@@ -37,12 +37,12 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ### Compatibility
 
-- New global Conversational AI scaffolds now explicitly select V3/main; use `--engine-version 2` to select the maintained V2 branch. This changes the default for new scaffolds, not existing applications. Upstream main must contain V3 before release; use `--ref v3` during transition. Direct API management and Platform require v3. Conversational AI quickstarts stop in unsupported configured regions instead of falling back to potentially incorrect routing.
+- New global Conversational AI scaffolds now explicitly select V3/main; use `--engine-version 2` to select the maintained V2 branch. This changes the default for new scaffolds, not existing applications. Go, Python and Next.js owners have accepted v3 on `main`; Android main also pins the published Python beta, with device acceptance tracked separately. Direct API management and Platform require v3. Conversational AI quickstarts stop in unsupported configured regions instead of falling back to potentially incorrect routing.
 
 - These are additive CLI commands. V3 application migration separates persistent `agent_id` from `agent_session_id`, uses the GA `/v1/projects` routes, lowercase session statuses, HTTP 201 session creation and colon session actions. Do not use the old preview SDK response/routing assumptions with these commands.
-- During rollout, quickstart repositories temporarily keep `v2` as their GitHub default for older CLIs. This CLI selects `main`/`v2` explicitly; use `--ref v3` until the per-repository main readiness notice. Python v3 launches as the explicitly disclosed `3.0.0b1` beta. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- During rollout, quickstart repositories temporarily keep `v2` as their GitHub default for older CLIs. This CLI selects `main`/`v2` explicitly; use explicit `--ref main` for accepted v3 quickstarts and `--ref v2` for maintained v2. Python v3 launches as the explicitly disclosed `3.0.0b1` beta. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
-- Recommended release candidate: **0.3.0-rc.1**. Do not publish GA until the readiness report's blockers are resolved.
+- Recommended release: **0.3.0**, after final hosted checks and release-channel verification. Extended CLI acceptance and engineering review are recorded in the readiness report; migration tooling remains deferred. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 ## [0.2.13] - 2026-12-14
 
