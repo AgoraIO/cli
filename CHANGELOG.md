@@ -15,13 +15,15 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ## [Unreleased]
 
-- Integrate native npm installation and upgrade support from PR #91, including installation matrix coverage.
-- Complete extended V3 CLI live acceptance and add regression coverage for session actions, secrets, campaigns and concurrency conflicts.
-- Use explicit main-branch guidance for accepted v3 quickstarts while preserving explicit v2 support.
+- Support native npm installation and in-place global npm upgrades. ([#91](https://github.com/AgoraIO/cli/pull/91))
 
 ### Fixed
 
-- Align the pinned V3 contract with Fern #72 and the SDK GA alignment branches: 72-hour limits, nullable patches, realtime settings, and session history. Remove the obsolete session-list `--order` flag. Migration tooling is deferred to a follow-up. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Resolve the legacy quickstart `--ref v3` alias to `main` and record the resolved ref in local metadata. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Let v3-only Platform quickstarts ignore a saved v2 preference while rejecting explicit v2 selections. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Clarify the unsupported-region error without referring users to internal teams or an unavailable help URL. ([#101](https://github.com/AgoraIO/cli/pull/101))
+
+- Update V3 API compatibility: 72-hour limits, nullable patches, realtime settings, and session history. Remove the obsolete session-list `--order` flag. Migration tooling is deferred to a follow-up. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 - Validate single and comma-separated session status filters as arrays; clarify GA-only endpoints, reject the incompatible Preview host before requests, and document safe recovery after uncertain session starts. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
@@ -31,18 +33,17 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 - Add V2/V3 quickstart selection with `--engine-version`, `AGORA_ENGINE_VERSION`, remembered global defaults, regional compatibility guards, local app metadata and machine-readable recovery guidance. V3 uses main and maintained V2 uses v2; existing apps are not migrated. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
-- Add `agora convoai` with the 36 operations in the engineering V3 Platform contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors.
+- Add `agora convoai` with the 36 operations in the V3 Platform API contract: agent, session, secret, number and campaign management, including realtime pipelines and session speech actions. Add local schema validation, dry runs, stdin input, conditional writes and structured errors.
 - Add the nested `platform` quickstart scenario for Go, Python and Next.js, server-only REST credentials, and `init --ref`. Existing voice-agent scenarios, RTC layouts, Android and recipes remain supported.
-- Add V3 examples, migration guidance and an offline OpenAPI schema command. The engineering migration utility is an outstanding integration dependency; `convoai migrate` reports its unavailability without modifying files.
+- Add V3 examples, migration guidance and an offline OpenAPI schema command. `convoai migrate` reports that migration is not yet available and leaves existing files unchanged.
 
 ### Compatibility
 
-- New global Conversational AI scaffolds now explicitly select V3/main; use `--engine-version 2` to select the maintained V2 branch. This changes the default for new scaffolds, not existing applications. Go, Python and Next.js owners have accepted v3 on `main`; Android main also pins the published Python beta, with device acceptance tracked separately. Direct API management and Platform require v3. Conversational AI quickstarts stop in unsupported configured regions instead of falling back to potentially incorrect routing.
+- New global Conversational AI scaffolds now explicitly select V3/main; use `--engine-version 2` to select the maintained V2 branch. This changes the default for new scaffolds, not existing applications. Direct API management and Platform require v3. Conversational AI setup and env writes are blocked for CN, including env writes for existing v2 applications, until a supported regional configuration is available. Existing application files are not migrated.
 
 - These are additive CLI commands. V3 application migration separates persistent `agent_id` from `agent_session_id`, uses the GA `/v1/projects` routes, lowercase session statuses, HTTP 201 session creation and colon session actions. Do not use the old preview SDK response/routing assumptions with these commands.
-- During rollout, quickstart repositories temporarily keep `v2` as their GitHub default for older CLIs. This CLI selects `main`/`v2` explicitly; use explicit `--ref main` for accepted v3 quickstarts and `--ref v2` for maintained v2. Python v3 launches as the explicitly disclosed `3.0.0b1` beta. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- During rollout, quickstart repositories temporarily keep `v2` as their GitHub default for older CLIs. This CLI selects `main`/`v2` explicitly; use `--engine-version 3` for v3 and `--engine-version 2` for maintained v2. Python v3 launches as the explicitly disclosed `3.0.0b1` beta. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
-- Recommended release: **0.3.0**, after final hosted checks and release-channel verification. Extended CLI acceptance and engineering review are recorded in the readiness report; migration tooling remains deferred. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 ## [0.2.13] - 2026-12-14
 

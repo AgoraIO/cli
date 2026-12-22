@@ -61,17 +61,16 @@ conflicting or undeclared refs return `ENGINE_VERSION_CONFLICT`; malformed catal
 metadata returns `RECIPE_RESPONSE_INVALID`. Do not
 infer its version from its name, GitHub default branch or npm latest.
 
-## Catalog-owner handoff
+## Publishing recipe metadata
 
-@littledogwang coordinates catalog/API ownership through
-[issue #114](https://github.com/AgoraIO/cli/issues/114). For each recipe:
+Before declaring support for a version:
 
 1. Verify maintained v2/v3 refs and published SDK pins.
 2. Publish the backward-compatible metadata with correct per-version env and
    startup instructions.
 3. Verify CLI cloning, credential writes, dependency installation and startup
    for every declared version. Record actual live acceptance separately.
-4. Keep existing clients' base metadata valid and announce per-recipe readiness.
+4. Keep existing clients' base metadata valid and document the supported versions.
 
 The CLI's fixture tests prove its catalog interpretation; they do not prove
 production catalog adoption or live operation of every recipe.

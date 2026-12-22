@@ -50,7 +50,7 @@ can create a second session. If responses cannot be read, ask the service owner
 to reconcile using the request ID before retrying. Raw invalid response bodies
 are withheld because they may contain credentials.
 
-Authenticated lifecycle and extended acceptance passed against the global GA origin with TLS verification enabled. See [the acceptance record](convoai-v3-acceptance.md). Never disable certificate verification or substitute Preview.
+Use the global GA origin with TLS verification enabled. Never disable certificate verification or substitute Preview.
 
 ## Save and run an agent
 
@@ -162,13 +162,13 @@ check authorization, provider/model availability, quotas or runtime behavior.
 
 ## Platform quickstarts
 
-The `platform` scenario is available for Go, Python and Next.js. Their owners have validated V3 on `main` with published SDK dependencies. Select `--ref main` explicitly while the repository default remains `v2`:
+The `platform` scenario is available for Go, Python and Next.js. Conversational AI Next.js quickstarts require Node.js 22 or later. The CLI selects the v3 branch explicitly, independently of the repository default:
 
 ```sh
-agora quickstart create demo --template go --scenario platform --ref main --template-only
-agora quickstart create offline --template python --scenario platform --ref main --template-only
+agora quickstart create demo --template go --scenario platform --template-only
+agora quickstart create offline --template python --scenario platform --template-only
 agora login
-agora init demo-web --template nextjs --scenario platform --ref main --project my-project
+agora init demo-web --template nextjs --scenario platform --project my-project
 agora quickstart env write demo-web --scenario platform --project my-project --json
 ```
 
@@ -189,9 +189,9 @@ App Certificate or provision RTC/RTM. `--template-only` performs no project
 lookups or env writes. Root RTC env files are untouched. Android and recipe
 behavior are unchanged. Omitting the scenario when cloning still selects RTC.
 
-A missing or unsafe `platform/` layout fails with a suggestion to use `--ref main`;
+A missing or unsafe `platform/` layout fails with setup guidance;
 the CLI never silently switches refs or falls back to the root RTC application.
-These quickstarts pin Go v3.0.0, Python 3.0.0b1 (beta), and TypeScript ^3.0.0. Android readiness is tracked separately.
+These quickstarts use Go v3.0.0, Python 3.0.0b1 (beta), and TypeScript ^3.0.0.
 
 ## Migrate an existing configuration
 
@@ -208,4 +208,10 @@ retain their behavior. For legacy application configurations:
 `agora convoai migrate` currently returns `CONVOAI_MIGRATION_UNAVAILABLE` without
 modifying files. The private SDK builder conversion is not a supported legacy
 JSON migration entry point. Integration of the engineering utility remains a
-release dependency. See [release readiness](convoai-v3-readiness.md).
+a deferred follow-up; it is not included in this release.
+
+## Existing CN applications
+
+Conversational AI setup and env writes are currently blocked for CN, including
+existing v2 applications. Choosing v2 does not configure regional providers or
+endpoints. The CLI does not migrate existing files or retry against global.

@@ -1,18 +1,19 @@
 # Agora CLI
 
+<p><nobr><a href="https://github.com/AgoraIO/cli/actions/workflows/ci.yml"><img src="https://github.com/AgoraIO/cli/actions/workflows/ci.yml/badge.svg" alt="CI"></a>&nbsp;&nbsp;<a href="https://github.com/AgoraIO/cli/releases"><img src="https://img.shields.io/github/v/release/AgoraIO/cli?label=release" alt="Release"></a>&nbsp;&nbsp;<a href="LICENSE"><img src="https://img.shields.io/github/license/AgoraIO/cli" alt="License"></a></nobr></p>
+
+Native Agora CLI for authentication, project management, quickstart setup, and developer onboarding. Use it to go from an Agora account to a runnable app with one command.
+
 Conversational AI V3: use `agora convoai` for saved agents, active sessions,
 live conversation history, secret sets, phone numbers and campaigns. See the [V3 guide](docs/convoai-v3.md)
 for authentication, dry runs, migration requirements and Platform quickstarts.
 
 ```sh
 agora convoai agent create --file examples/convoai/agent.json --dry-run --json
-agora quickstart create demo --template go --scenario platform --ref main --template-only
+agora quickstart create demo --template go --scenario platform --template-only
 ```
 
-
-<p><nobr><a href="https://github.com/AgoraIO/cli/actions/workflows/ci.yml"><img src="https://github.com/AgoraIO/cli/actions/workflows/ci.yml/badge.svg" alt="CI"></a>&nbsp;&nbsp;<a href="https://github.com/AgoraIO/cli/releases"><img src="https://img.shields.io/github/v/release/AgoraIO/cli?label=release" alt="Release"></a>&nbsp;&nbsp;<a href="LICENSE"><img src="https://img.shields.io/github/license/AgoraIO/cli" alt="License"></a></nobr></p>
-
-Native Agora CLI for authentication, project management, quickstart setup, and developer onboarding. Use it to go from an Agora account to a runnable app with one command.
+Conversational AI Next.js quickstarts require Node.js 22 or later.
 
 ## Install
 
@@ -150,7 +151,7 @@ Command examples use `agora` for the installed CLI. Local source builds use `./a
 | Python voice agent | `agora init my-python-demo --template python` | A Python quickstart with `server/.env` credentials |
 | Go voice agent | `agora init my-go-demo --template go` | A Go quickstart with `server/.env` credentials |
 | Android voice AI app | `agora init my-android-demo --template android` | An Android client with credentials written only to the included Python server |
-| V3 Platform management app | `agora init my-platform --template nextjs --scenario platform --ref main` | Full checkout with server credentials and launch steps under `platform/` |
+| V3 Platform management app | `agora init my-platform --template nextjs --scenario platform` | Full checkout with server credentials and launch steps under `platform/` |
 | Official recipe | `agora init my-agent --recipe tool-calling` | The recipe repository, API-defined env file, and `.agora` binding |
 
 Android follows the same project binding and env-writing flow as the web quickstarts. Its `nextSteps` additionally cover starting the Python server, opening a temporary HTTPS tunnel, writing that public URL to `local.properties`, and assembling the Android client. The App Certificate remains only in `server/.env.local`.
@@ -452,7 +453,7 @@ agora config update --engine-version 2   # prefer V2 for future global apps
 agora config update --engine-version 3   # prefer V3 for future global apps
 ```
 
-Go, Python and Next.js V3 quickstarts are validated on `main`; name `--ref main` explicitly because the temporary repository default remains `v2`. Android V3 acceptance is tracked separately.
+The CLI selects `main` for v3 and `v2` for v2 independently of the repository default. Use `--engine-version 3` or `--engine-version 2` for explicit automation.
 The same Agora project can serve both versions. Each new local scaffold records
 its choice; upgrading the CLI or changing defaults never migrates existing apps.
 Direct `convoai` API management is available only for global V3. Engine-version

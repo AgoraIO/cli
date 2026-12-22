@@ -248,7 +248,7 @@ sessions use `agent_session_id`. Never echo request bodies or raw API errors.
 resolve projects, call APIs or print submitted credentials. REST customer keys
 and ConvoAI tokens are independent of Console OAuth sessions. The engineering
 migration utility remains an integration dependency; do not invent a competing
-legacy converter. See `docs/convoai-v3-readiness.md` before release.
+legacy converter. See `docs/convoai-v3.md` for supported behavior.
 
 Quickstart definitions use `AppDir` for nested applications. Platform uses
 `platform/` for Go, Python and Next.js, reuses existing repository overrides,

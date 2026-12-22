@@ -1353,12 +1353,12 @@ Mutations are never automatically retried.
 
 `quickstart list` and create/env results add `appDir`; `platform` is an additional
 scenario for Go, Python and Next.js. Platform env paths are relative to the
-checkout, such as `platform/.env.local`. `init --ref` only applies to quickstarts. Missing Platform REST credentials are
+checkout, such as `platform/.env.local`. `init --ref` selects quickstart refs or catalog-declared refs for version-aware recipes. Missing Platform REST credentials are
 reported as `envStatus: "credentials-required"` and init `status: "setup-required"`;
 `dependencies` reports local tool availability without claiming the app was run.
 `--template-only` still avoids authentication, project resolution and env writes.
 
-See [V3 guide](convoai-v3.md) and [readiness report](convoai-v3-readiness.md).
+See the [V3 guide](convoai-v3.md).
 
 
 ### `convoai session history <agent_session_id>`
@@ -1386,8 +1386,8 @@ Unsupported configured regions fail before Conversational AI setup or v3 API
 requests. Selecting v2 is not proof of regional routing/provider compatibility.
 No geolocation is used.
 
-New V3 quickstarts clone `main`; V2 clones `v2` in the same repository. Go, Python
-and Next.js main acceptance is confirmed; name `--ref main` explicitly. Custom refs remain supported; their
+New V3 quickstarts clone `main`; V2 clones `v2` in the same repository. The legacy quickstart alias `--ref v3` resolves to `main` before cloning and metadata writes. Platform is v3-only and ignores a saved v2 default; explicit flag/environment v2 or `--ref v2` still fails. Recipe refs are used exactly as declared by their catalog, without alias rewriting. Go, Python
+and Next.js use published v3 SDK dependencies. Custom refs remain supported; their
 compatibility is the caller's responsibility. The selector does not rewrite
 SDK dependencies or provider configuration. It does not apply to RTC video-call
 or version-unaware recipes. Existing recipe behavior is retained when no selector
