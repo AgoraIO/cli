@@ -13,7 +13,7 @@ import (
 
 func recipeEngineFixture(t *testing.T, versions any) string {
 	t.Helper()
-	repo := createLocalGitRepo(t, map[string]string{"version.txt": "3", "server/.env.example": "AGORA_APP_ID=\nAGORA_APP_CERTIFICATE=\nLLM_API_KEY=keep-llm\nTTS_API_KEY=keep-tts\n", "legacy/.env.example": "AGORA_APP_ID=\nAGORA_APP_CERTIFICATE=\nLLM_API_KEY=keep-llm\nTTS_API_KEY=keep-tts\n"})
+	repo := createLocalGitRepo(t, map[string]string{"version.txt": "3", "server/.env.example": "AGORA_APP_ID=\nAGORA_APP_CERTIFICATE=\nAGORA_AREA=US\nLLM_API_KEY=keep-llm\nTTS_API_KEY=keep-tts\n", "legacy/.env.example": "AGORA_APP_ID=\nAGORA_APP_CERTIFICATE=\nAGORA_AREA=US\nLLM_API_KEY=keep-llm\nTTS_API_KEY=keep-tts\n"})
 	for _, args := range [][]string{{"checkout", "-b", "v2"}} {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = repo

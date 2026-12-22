@@ -638,7 +638,7 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		op.beginStage(analyticsStageEnvWrite)
 		writtenPath, _, err := seedQuickstartEnv(absTarget, template, layout, boundProject.project, a.env)
 		if err == nil && template.Scenario == "voice-agent" {
-			err = syncQuickstartRegion(filepath.Join(absTarget, filepath.FromSlash(writtenPath)), region)
+			err = syncQuickstartRegion(filepath.Join(absTarget, filepath.FromSlash(writtenPath)), region, regionExamplePath(absTarget, layout.EnvExamplePath))
 		}
 		if err != nil {
 			if cleanupErr := os.RemoveAll(absTarget); cleanupErr != nil {
@@ -698,14 +698,21 @@ func (a *App) quickstartCreate(template quickstartTemplate, targetDir, explicitP
 		result["nextSteps"] = append(setup.NextSteps, "# Engine v"+engine.EngineVersion+" selected. For a separate v2 app: agora init my-v2-agent --template "+template.Template+" --engine-version 2")
 	}
 	if template.Scenario == "voice-agent" && engine.EngineVersion == "2" && region == regionCN {
-		steps, _ := result["nextSteps"].([]string)
-		result["nextSteps"] = append([]string{regionalProviderGuidance}, steps...)
-		if boundProject != nil {
-			result["envStatus"] = "credentials-required"
-		} else {
+		layout, _ := template.defaultEnvLayout()
+		examplePath := ""
+		if layout.EnvExamplePath != "" {
+			examplePath = filepath.Join(absTarget, filepath.FromSlash(layout.EnvExamplePath))
+		}
+		capability, err := inspectRegionCapabilities(examplePath)
+		if err != nil {
+			return nil, err
+		}
+		applyRegionalSetupResult(result, capability)
+		if boundProject == nil && capability.Area {
 			result["nextSteps"] = append([]string{"# Set AGORA_AREA to your project's Console region in the app env file when configuring this template-only clone."}, result["nextSteps"].([]string)...)
 		}
 	}
+
 	if len(setup.Dependencies) > 0 {
 		result["dependencies"] = setup.Dependencies
 	}
@@ -794,7 +801,7 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 		return nil, err
 	}
 	if template.Scenario == "voice-agent" {
-		if err := syncQuickstartRegion(filepath.Join(absTarget, filepath.FromSlash(envPath)), target.region); err != nil {
+		if err := syncQuickstartRegion(filepath.Join(absTarget, filepath.FromSlash(envPath)), target.region, regionExamplePath(absTarget, layout.EnvExamplePath)); err != nil {
 			return nil, err
 		}
 	}
@@ -827,7 +834,15 @@ func (a *App) quickstartEnvWrite(targetDir, templateID, scenario, explicitProjec
 		"title":            template.Title,
 	}
 	if template.Scenario == "voice-agent" && target.region == regionCN {
-		result["nextSteps"] = []string{regionalProviderGuidance}
+		examplePath := ""
+		if layout.EnvExamplePath != "" {
+			examplePath = filepath.Join(absTarget, filepath.FromSlash(layout.EnvExamplePath))
+		}
+		capability, err := inspectRegionCapabilities(examplePath)
+		if err != nil {
+			return nil, err
+		}
+		applyRegionalSetupResult(result, capability)
 	}
 	return result, nil
 }

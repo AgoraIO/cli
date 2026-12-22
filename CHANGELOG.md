@@ -39,7 +39,7 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 ### Compatibility
 
-- New global Conversational AI scaffolds select v3/main; use `--engine-version 2` for maintained v2. Other supported Console regions default to v2 where v3 is unavailable. Setup and env writes align the runtime area with the project's Console region without relabeling existing apps or changing SDK versions. Some regions require your own LLM/TTS keys; provider key values are never written by the CLI. Platform and direct API management require v3.
+- New global Conversational AI scaffolds select v3/main; use `--engine-version 2` for maintained v2. Other supported Console regions default to v2 where v3 is unavailable. Setup and env writes align runtime area and report required LLM/TTS credentials only when supported by the cloned env example. Older examples retain their existing env contract. Existing apps are not relabeled and SDK versions are unchanged; provider key values are never written by the CLI. Platform and direct API management require v3.
 
 - These are additive CLI commands. V3 application migration separates persistent `agent_id` from `agent_session_id`, uses the GA `/v1/projects` routes, lowercase session statuses, HTTP 201 session creation and colon session actions. Do not use the old preview SDK response/routing assumptions with these commands.
 - During rollout, quickstart repositories temporarily keep `v2` as their GitHub default for older CLIs. This CLI selects `main`/`v2` explicitly; use `--engine-version 3` for v3 and `--engine-version 2` for maintained v2. Python v3 launches as the explicitly disclosed `3.0.0b1` beta. ([#101](https://github.com/AgoraIO/cli/pull/101))

@@ -26,8 +26,7 @@ to resolve an App ID through Console login. With neither, the normal local/globa
 project context applies when `AGORA_APP_ID` is unset. Do not combine `--app-id`
 and `--project`.
 
-V3 launches on the global origin `https://agents.api.agora.io`. Japan is deferred
-to a later release and is not part of this rollout. An approved alternative
+V3 uses the global origin `https://agents.api.agora.io`. An approved alternative
 GA-compatible test origin can be selected with `--endpoint` or
 `AGORA_AGENTS_V3_BASE_URL`. The CLI does not infer a gateway from model names or
 Console regions. Only origins are accepted, without paths or query
@@ -216,18 +215,24 @@ The CLI uses the project's Console region to select a supported engine default.
 Regions without v3 support use v2; explicit or recorded v3, Platform and direct v3
 operations remain unavailable there. No operation silently retries in another region.
 
-New setup and `quickstart env write` align `AGORA_AREA` with the selected Console
-region. For example, the `cn` context writes `AGORA_AREA=CN`. In the global context,
+When the cloned env example declares `AGORA_AREA`, new setup and
+`quickstart env write` align that field with the selected Console region. For example, the `cn` context writes `AGORA_AREA=CN`. In the global context,
 a previous `CN` value is reset to `US`; otherwise the example's area is preserved.
 This updates runtime region configuration, not SDK dependencies or engine metadata.
 An existing app without `.agora/engine.json` is not relabeled as v2.
 
 Some regions require your own `LLM_API_KEY` and `TTS_API_KEY`. The CLI never writes
-provider key values. It reports `envStatus: credentials-required` with setup guidance
-when those credentials are needed. Template-only cloning does not write an env file;
+provider key values. Provider-key guidance and `envStatus: credentials-required`
+are based on capabilities declared by the cloned env example. Template-only cloning does not write an env file;
 follow its instructions to set the area and provider credentials yourself.
 
 Use a quickstart revision that consumes these settings, and follow its README.
 A successful scaffold or env write does not prove provider compatibility or live
 conversation success. Version-aware recipes use their declared v2 mapping where
 v3 is unavailable; the mapping alone is not regional runtime verification.
+
+If the selected revision lacks these env declarations, the CLI preserves its
+existing env contract instead of injecting unsupported settings. Follow the
+checkout README for setup; a successful clone is not proof the app supports that
+region. Follow the setup guidance returned by the CLI for the selected checkout.
+V2 remains maintained and receives fixes.

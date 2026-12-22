@@ -77,7 +77,7 @@ func skillsCatalog() []skill {
 			NextSteps: []string{
 				"Open http://localhost:3000 to verify the app boots.",
 				"Run agora project doctor --feature convoai --deep --json to validate project and quickstart readiness.",
-				"Read engineSelection in setup JSON. New global apps default to v3/main; other supported Console regions default to v2 where v3 is unavailable. Some regions require your own LLM/TTS keys. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
+				"Read engineSelection and follow nextSteps in setup JSON for the selected project and template. Use --engine-version 2 or --engine-version 3 for explicit selection. V2 remains maintained; selecting a version does not migrate an existing app.",
 			},
 		},
 		{
@@ -92,9 +92,9 @@ func skillsCatalog() []skill {
 				"cd my-voice-agent/server && pip install -r requirements.txt",
 			},
 			NextSteps: []string{
-				"Configure your model provider keys in server/.env (already created with Agora App ID + Certificate).",
+				"Follow the env path and provider-credential guidance returned by init --json. Keep provider keys server-side.",
 				"Run agora project doctor --feature convoai --json before going live.",
-				"Read engineSelection in setup JSON. New global apps default to v3/main; other supported Console regions default to v2 where v3 is unavailable. Some regions require your own LLM/TTS keys. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
+				"Read engineSelection and follow nextSteps in setup JSON for the selected project and template. Use --engine-version 2 or --engine-version 3 for explicit selection. V2 remains maintained; selecting a version does not migrate an existing app.",
 			},
 		},
 		{
@@ -109,9 +109,9 @@ func skillsCatalog() []skill {
 				"cd my-go-voice-agent && make setup && make dev",
 			},
 			NextSteps: []string{
-				"Configure your model provider keys in server/.env (already created with Agora App ID + Certificate).",
+				"Follow the env path and provider-credential guidance returned by init --json. Keep provider keys server-side.",
 				"Run agora project doctor --feature convoai --json before going live.",
-				"Read engineSelection in setup JSON. New global apps default to v3/main; other supported Console regions default to v2 where v3 is unavailable. Some regions require your own LLM/TTS keys. Pass --engine-version 2 for a maintained V2 scaffold; existing apps are not migrated.",
+				"Read engineSelection and follow nextSteps in setup JSON for the selected project and template. Use --engine-version 2 or --engine-version 3 for explicit selection. V2 remains maintained; selecting a version does not migrate an existing app.",
 			},
 		},
 		{

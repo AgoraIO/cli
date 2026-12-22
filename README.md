@@ -228,7 +228,7 @@ workflow. See [recipe version selection](docs/recipe-engine-versions.md).
 
 ### `quickstart`
 
-Manages standalone official starter repos and their runtime-specific env files. Setup uses the project's Console region; some regions require your own LLM/TTS keys and default to v2. Env writes update the runtime area without relabeling unrecorded apps or changing SDK versions. See [regional guidance](docs/convoai-v3.md#project-region-and-provider-credentials).
+Manages standalone official starter repos and their runtime-specific env files. Setup uses the project's Console region; some regions require your own LLM/TTS keys and default to v2. When the cloned env example supports it, env writes update the runtime area and report required provider credentials without relabeling unrecorded apps or changing SDK versions. Older examples retain their existing env contract; cloning alone does not verify runtime compatibility. See [regional guidance](docs/convoai-v3.md#project-region-and-provider-credentials).
 
 Use this when you want to:
 

@@ -261,10 +261,12 @@ Engine version is local application metadata, not a remote Agora project field.
 New supported quickstarts use v3/main; v2 is explicitly available on v2.
 Setup follows the project's Console region; regions without v3 use v2, including
 explicitly mapped v2 recipes. Platform and direct v3 operations remain blocked
-there. New setup and env writes set AGORA_AREA=CN for the cn context; global
+there. Gate area writes and provider guidance on the cloned env example. If it
+declares AGORA_AREA, setup/env writes set CN for the cn context; global
 resets an existing CN value to US and otherwise preserves the example area.
-Never write provider key values. Report credential requirements for LLM_API_KEY
-and TTS_API_KEY. Env writes update region but never relabel unrecorded apps or
+Never write provider key values. Report provider requirements only when the
+example declares the relevant LLM_API_KEY/TTS_API_KEY contract. Older templates
+retain their existing behavior; do not claim scaffold success proves app support. Env writes update region but never relabel unrecorded apps or
 migrate SDK versions. Do not claim scaffold success proves live compatibility. Respect explicit overrides and
 `.agora/engine.json`; never infer legacy app versions or migrate code during env
 writes. Recipes with catalog `cli.engineVersions` support deterministic version/ref

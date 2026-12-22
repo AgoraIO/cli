@@ -236,7 +236,7 @@ func (a *App) requireV3Engine(options convoAIOptions) error {
 }
 
 func promptEngineVersion(in io.Reader, out io.Writer) (string, error) {
-	if _, err := fmt.Fprint(out, "Conversational AI version: [3] v3 (recommended), 2 v2 (maintained legacy). Press Enter for v3: "); err != nil {
+	if _, err := fmt.Fprint(out, "Conversational AI version: [3] v3 (recommended), 2 v2 (maintained; still receives fixes). Press Enter for v3: "); err != nil {
 		return "", err
 	}
 	line, err := bufio.NewReader(in).ReadString('\n')

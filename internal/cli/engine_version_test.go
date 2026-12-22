@@ -285,7 +285,7 @@ func TestEngineCNHelpGuidance(t *testing.T) {
 }
 
 func TestCLICNDefaultsToV2Scaffold(t *testing.T) {
-	repo := createLocalGitRepo(t, map[string]string{"env.local.example": "NEXT_PUBLIC_AGORA_APP_ID=\nNEXT_AGORA_APP_CERTIFICATE=\n", "app/page.tsx": "// app", "version.txt": "3"})
+	repo := createLocalGitRepo(t, map[string]string{"env.local.example": "NEXT_PUBLIC_AGORA_APP_ID=\nNEXT_AGORA_APP_CERTIFICATE=\nAGORA_AREA=US\nLLM_API_KEY=\nTTS_API_KEY=\n", "app/page.tsx": "// app", "version.txt": "3"})
 	cmd := exec.Command("git", "checkout", "-b", "v2")
 	cmd.Dir = repo
 	if out, err := cmd.CombinedOutput(); err != nil {

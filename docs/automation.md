@@ -1384,11 +1384,14 @@ explicit maintained `--ref v2`/`--ref main` also select a version and conflictin
 flags fail. Otherwise the persisted default applies, then the regional default.
 Setup uses the project's Console region. Where v3 is unavailable, quickstarts
 and recipes declaring v2 can use v2; explicit/recorded v3 and Platform remain
-blocked. Setup and env writes set `AGORA_AREA=CN` for the `cn` context; global
+blocked. If the cloned env example declares `AGORA_AREA`, setup and env writes
+set `AGORA_AREA=CN` for the `cn` context; global
 resets a previous `CN` area to `US`, otherwise preserving the example area.
 Existing unrecorded apps are not relabeled and SDK versions are unchanged.
 Some regions require provider credentials (`LLM_API_KEY`, `TTS_API_KEY`); the CLI
-never writes their values and reports `envStatus: credentials-required` with guidance.
+never writes their values. Provider requirements and `envStatus: credentials-required`
+guidance apply only when declared by the cloned example. Older templates keep
+their existing env contract; no unsupported fields are injected.
 Template-only setup writes no env file and returns manual setup guidance.
 No geolocation is used.
 
