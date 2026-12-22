@@ -483,10 +483,13 @@ func (a *App) initProject(name, targetDir string, template quickstartTemplate, e
 		result["engineVersion"] = quickstartResult["engineVersion"]
 		result["ref"] = quickstartResult["ref"]
 	}
+	if declared, ok := quickstartResult["areaSettingDeclared"]; ok {
+		result["areaSettingDeclared"] = declared
+	}
 	if dependencies, ok := quickstartResult["dependencies"]; ok {
 		result["dependencies"] = dependencies
 	}
-	if quickstartResult["envStatus"] == "credentials-required" {
+	if quickstartResult["status"] == "setup-required" || quickstartResult["envStatus"] == "credentials-required" {
 		result["status"] = "setup-required"
 	}
 	if packageManager, ok := quickstartResult["packageManager"]; ok {

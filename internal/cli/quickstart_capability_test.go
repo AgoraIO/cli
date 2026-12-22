@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -124,41 +125,69 @@ func TestCLICNCapabilityFollowsSelectedRef(t *testing.T) {
 		t.Fatal(err)
 	}
 	runGit("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-am", "regional capability")
-	for _, ref := range []string{"", "docs/v2-point-to-main"} {
-		t.Run(ref, func(t *testing.T) {
-			home, root := t.TempDir(), t.TempDir()
-			api := newFakeCLIBFF()
-			defer api.server.Close()
-			p := buildFakeProject("CN", "prj_cn", "app_cn", "cn")
-			api.projects[p.ProjectID] = &p
-			persistSessionForIntegration(t, home)
-			env := map[string]string{"AGORA_HOME": "", "XDG_CONFIG_HOME": home, "AGORA_API_BASE_URL": api.baseURL, "DO_NOT_TRACK": "1", "AGORA_ENGINE_VERSION": "", "AGORA_QUICKSTART_NEXTJS_REPO_URL": repo}
-			if err := saveContext(env, projectContext{CurrentRegion: regionCN}); err != nil {
-				t.Fatal(err)
-			}
-			target := filepath.Join(root, "demo")
-			args := []string{"quickstart", "create", "demo", "--template", "nextjs", "--project", "prj_cn", "--dir", target, "--json"}
-			if ref != "" {
-				args = append(args, "--ref", ref)
-			}
-			res := runCLI(t, args, cliRunOptions{env: env, workdir: root})
-			if res.exitCode != 0 {
-				t.Fatalf("%+v", res)
-			}
-			body, err := os.ReadFile(filepath.Join(target, ".env.local"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			area, present := lookupDotenvValue(string(body), "AGORA_AREA")
-			if ref == "" && present {
-				t.Fatalf("unsupported v2 gotarea: %s", body)
-			}
-			if ref != "" && (!present || area != "CN") {
-				t.Fatalf("supported ref missing area: %s", body)
-			}
-			if strings.Contains(res.stdout, "TTS_API_KEY") != (ref != "") {
-				t.Fatalf("guidance notfromselectedref: %s", res.stdout)
-			}
-		})
+	for _, operation := range []string{"init", "create"} {
+		for _, ref := range []string{"", "docs/v2-point-to-main"} {
+			t.Run(operation+"/"+ref, func(t *testing.T) {
+				home, root := t.TempDir(), t.TempDir()
+				api := newFakeCLIBFF()
+				defer api.server.Close()
+				p := buildFakeProject("CN", "prj_cn", "app_cn", "cn")
+				api.projects[p.ProjectID] = &p
+				persistSessionForIntegration(t, home)
+				env := map[string]string{"AGORA_HOME": "", "XDG_CONFIG_HOME": home, "AGORA_API_BASE_URL": api.baseURL, "DO_NOT_TRACK": "1", "AGORA_ENGINE_VERSION": "", "AGORA_QUICKSTART_NEXTJS_REPO_URL": repo}
+				if err := saveContext(env, projectContext{CurrentRegion: regionCN}); err != nil {
+					t.Fatal(err)
+				}
+				target := filepath.Join(root, "demo")
+				args := []string{"quickstart", "create", "demo", "--template", "nextjs", "--project", "prj_cn", "--dir", target, "--json"}
+				if operation == "init" {
+					args = append([]string{"init"}, args[2:]...)
+				}
+				if ref != "" {
+					args = append(args, "--ref", ref)
+				}
+				res := runCLI(t, args, cliRunOptions{env: env, workdir: root})
+				if res.exitCode != 0 {
+					t.Fatalf("%+v", res)
+				}
+				body, err := os.ReadFile(filepath.Join(target, ".env.local"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				area, present := lookupDotenvValue(string(body), "AGORA_AREA")
+				if ref == "" && present {
+					t.Fatalf("unsupported v2 gotarea: %s", body)
+				}
+				if ref != "" && (!present || area != "CN") {
+					t.Fatalf("supported ref missing area: %s", body)
+				}
+				lines := strings.Split(strings.TrimSpace(res.stdout), "\n")
+				var envelope struct {
+					OK   bool `json:"ok"`
+					Data struct {
+						Status              string `json:"status"`
+						EnvStatus           string `json:"envStatus"`
+						EngineVersion       string `json:"engineVersion"`
+						AreaSettingDeclared *bool  `json:"areaSettingDeclared"`
+					} `json:"data"`
+				}
+				if err := json.Unmarshal([]byte(lines[len(lines)-1]), &envelope); err != nil {
+					t.Fatal(err)
+				}
+				wantEnv := "region-unsupported"
+				if ref != "" {
+					wantEnv = "credentials-required"
+				}
+				if !envelope.OK || envelope.Data.Status != "setup-required" || envelope.Data.EnvStatus != wantEnv || envelope.Data.EngineVersion != "2" || envelope.Data.AreaSettingDeclared == nil || *envelope.Data.AreaSettingDeclared != (ref != "") {
+					t.Fatalf("lost regional setup result: %s", res.stdout)
+				}
+				if ref == "" && !strings.Contains(res.stdout, "unsupported") {
+					t.Fatalf("lost remediation: %s", res.stdout)
+				}
+				if strings.Contains(res.stdout, "TTS_API_KEY") != (ref != "") {
+					t.Fatalf("guidance notfromselectedref: %s", res.stdout)
+				}
+			})
+		}
 	}
 }

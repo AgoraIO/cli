@@ -21,6 +21,7 @@ Earlier entries pre-date this convention and only carry their version's compare 
 
 - Resolve the legacy quickstart `--ref v3` alias to `main` and record the resolved ref in local metadata. ([#101](https://github.com/AgoraIO/cli/pull/101))
 - Let v3-only Platform quickstarts and direct API commands ignore a saved onboarding v2 preference while rejecting explicit v2 selections. Direct API commands also preserve recorded v2 workspace guards. ([#101](https://github.com/AgoraIO/cli/pull/101))
+- Preserve `setup-required` and regional capability details in `init` output when a quickstart needs additional configuration. ([#101](https://github.com/AgoraIO/cli/pull/101))
 - Clarify errors for operations unavailable in the selected Console region. ([#101](https://github.com/AgoraIO/cli/pull/101))
 
 - Update V3 API compatibility: 72-hour limits, nullable patches, realtime settings, and session history. Remove the obsolete session-list `--order` flag. Migration tooling is deferred to a follow-up. ([#101](https://github.com/AgoraIO/cli/pull/101))
