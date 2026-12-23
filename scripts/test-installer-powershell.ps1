@@ -38,7 +38,12 @@ try {
     New-Item -ItemType Directory -Force -Path $uninstallDir | Out-Null
     Set-Content -LiteralPath (Join-Path $uninstallDir 'agora.exe') -Value 'fixture'
     Set-Content -LiteralPath (Join-Path $uninstallDir 'agora.install.json') -Value '{}'
-    & ([scriptblock]::Create($installerText)) -Uninstall -InstallDir $uninstallDir
+    $env:AGORA_TEST_UNINSTALL_DIR = $uninstallDir
+    $successInstallerText = $installerText.Replace(
+        '# ---- Main ------------------------------------------------------------------',
+        "`$Uninstall = `$true`n`$InstallDir = `$env:AGORA_TEST_UNINSTALL_DIR`n# ---- Main ------------------------------------------------------------------"
+    )
+    $successInstallerText | Invoke-Expression
     if (Test-Path -LiteralPath (Join-Path $uninstallDir 'agora.exe')) {
         throw 'Inline uninstall did not remove agora.exe.'
     }
@@ -47,6 +52,7 @@ try {
     }
     Write-Output 'SUCCESS_CALLER_ALIVE'
 } finally {
+    Remove-Item Env:AGORA_TEST_UNINSTALL_DIR -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $uninstallDir) {
         Remove-Item -LiteralPath $uninstallDir -Recurse -Force -ErrorAction SilentlyContinue
     }
