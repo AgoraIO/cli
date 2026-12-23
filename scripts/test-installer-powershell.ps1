@@ -38,12 +38,7 @@ try {
     New-Item -ItemType Directory -Force -Path $uninstallDir | Out-Null
     Set-Content -LiteralPath (Join-Path $uninstallDir 'agora.exe') -Value 'fixture'
     Set-Content -LiteralPath (Join-Path $uninstallDir 'agora.install.json') -Value '{}'
-    $env:AGORA_TEST_UNINSTALL_DIR = $uninstallDir
-    $successInstallerText = $installerText.Replace(
-        '# ---- Main ------------------------------------------------------------------',
-        "`$Uninstall = `$true`n`$InstallDir = `$env:AGORA_TEST_UNINSTALL_DIR`n# ---- Main ------------------------------------------------------------------"
-    )
-    $successInstallerText | Invoke-Expression
+    & ([scriptblock]::Create($installerText)) -Uninstall -InstallDir $uninstallDir
     if (Test-Path -LiteralPath (Join-Path $uninstallDir 'agora.exe')) {
         throw 'Inline uninstall did not remove agora.exe.'
     }
@@ -52,7 +47,6 @@ try {
     }
     Write-Output 'SUCCESS_CALLER_ALIVE'
 } finally {
-    Remove-Item Env:AGORA_TEST_UNINSTALL_DIR -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $uninstallDir) {
         Remove-Item -LiteralPath $uninstallDir -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -62,11 +56,14 @@ $successHarnessPath = Join-Path ([System.IO.Path]::GetTempPath()) ("agora-instal
 Set-Content -LiteralPath $successHarnessPath -Value $successHarness -Encoding UTF8
 $unexpectedHarness = @'
 $ErrorActionPreference = 'Stop'
+$env:AGORA_INSTALL_SOURCE = 'invalid'
 $installerText = Get-Content -LiteralPath $env:AGORA_TEST_INSTALLER_PATH -Raw
-$injectedText = $installerText.Replace(
-    'Set-StrictMode -Version Latest',
-    "throw 'UNEXPECTED_INLINE_FAILURE'`nSet-StrictMode -Version Latest"
-)
+$injectionTarget = '    if ($Uninstall) {'
+$injectionReplacement = "    throw 'UNEXPECTED_INLINE_FAILURE'`n$injectionTarget"
+$injectedText = $installerText.Replace($injectionTarget, $injectionReplacement)
+if ($injectedText -eq $installerText) {
+    throw 'Could not inject the unexpected exception into the installer main try block.'
+}
 try {
     $injectedText | Invoke-Expression
     throw 'Injected unexpected inline exception was swallowed.'
