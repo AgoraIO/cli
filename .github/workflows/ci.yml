@@ -351,8 +351,8 @@ jobs:
             pwsh -NoProfile -ExecutionPolicy Bypass -File ./install.ps1 -InstallDir $badInstallDir
             $badExitCode = $LASTEXITCODE
             $PSNativeCommandUseErrorActionPreference = $previousNativePreference
-            if ($badExitCode -eq 0) {
-              throw 'Expected checksum verification to fail with a non-zero exit code.'
+            if ($badExitCode -ne 6) {
+              throw "Expected checksum verification to fail with exit code 6, got $badExitCode."
             }
             # The expected non-zero $LASTEXITCODE from install.ps1 is good news
             # for this assertion, but GitHub Actions' pwsh wrapper appends
@@ -382,6 +382,11 @@ jobs:
           if ($output -notmatch 'requires PowerShell 7 or newer') {
             throw "Expected an actionable PowerShell 7 requirement, got: $output"
           }
+
+      - name: Verify inline PowerShell installer keeps caller alive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/test-installer-powershell.ps1
 
       - name: Smoke test PowerShell installer S3 fallback
         if: runner.os == 'Windows'
@@ -432,8 +437,8 @@ jobs:
             pwsh -NoProfile -ExecutionPolicy Bypass -File ./install.ps1 -InstallDir $badInstallDir
             $badExitCode = $LASTEXITCODE
             $PSNativeCommandUseErrorActionPreference = $previousNativePreference
-            if ($badExitCode -eq 0) {
-              throw 'Expected checksum verification to fail on the mirrored archive.'
+            if ($badExitCode -ne 6) {
+              throw "Expected checksum verification to fail with exit code 6 on the mirrored archive, got $badExitCode."
             }
             $global:LASTEXITCODE = 0
             Write-Host 'Checksum verification correctly rejected the tampered mirror archive.'

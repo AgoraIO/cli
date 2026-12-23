@@ -36,6 +36,15 @@ param(
     [switch]$SkipShell
 )
 
+# `irm ... | iex` evaluates this script in the caller's PowerShell scope. Keep
+# process exit codes for `pwsh -File`, while unwinding inline invocations without
+# terminating their caller. The invocation-name check also covers IEX launched
+# from another .ps1 file, where `$PSCommandPath` belongs to the caller.
+$InstallerInlineInvocation = [string]::IsNullOrWhiteSpace($PSCommandPath) -or
+    $MyInvocation.InvocationName -eq 'Invoke-Expression'
+$InstallerRunningFromFile = -not $InstallerInlineInvocation
+$InstallerExitMarker = 'AgoraInstallerExitCode'
+
 if ($PSVersionTable.PSVersion.Major -lt 7) {
     $message = @"
 Agora CLI installer requires PowerShell 7 or newer.
@@ -44,7 +53,10 @@ Download the installer, then launch it with a process-scoped execution-policy by
   pwsh -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 "@
     [Console]::Error.WriteLine($message)
-    exit 2
+    if ($InstallerRunningFromFile) {
+        exit 2
+    }
+    return
 }
 
 Set-StrictMode -Version Latest
@@ -100,13 +112,26 @@ function Write-Warn {
     Write-Color "warn: $Message" -Color Yellow
 }
 
+function Stop-Installer {
+    param(
+        [Parameter(Mandatory = $true)][int]$ExitCode
+    )
+    if ($InstallerRunningFromFile) {
+        exit $ExitCode
+    }
+
+    $exception = [System.Exception]::new("Agora installer completed with exit code $ExitCode")
+    $exception.Data[$InstallerExitMarker] = $ExitCode
+    throw $exception
+}
+
 function Fail {
     param(
         [string]$Message,
         [int]$ExitCode = $EXIT_GENERIC
     )
     Write-Color "error: $Message" -Color Red
-    exit $ExitCode
+    Stop-Installer -ExitCode $ExitCode
 }
 
 function Normalize-Version {
@@ -463,7 +488,7 @@ function Guard-ManagedInstall {
     Write-Color "error: Detected $($managed.Manager)-managed install at $($managed.Path)." -Color Red
     Write-Host "  Recommended: $($managed.Upgrade)"
     Write-Host "  Or re-run with -Force to install alongside (may shadow the $($managed.Manager) install on PATH)."
-    exit $EXIT_INSTALL
+    Stop-Installer -ExitCode $EXIT_INSTALL
 }
 
 function Show-ExistingInstall {
@@ -503,20 +528,21 @@ function Uninstall-Agora {
 
 # ---- Main ------------------------------------------------------------------
 $destinationBinary = Join-Path $InstallDir 'agora.exe'
-if ($Uninstall) {
-    Uninstall-Agora
-    exit $EXIT_OK
-}
-
-if ($AgoraInstallSource -notin @('auto', 'github', 's3')) {
-    Fail "AGORA_INSTALL_SOURCE must be one of: auto, github, s3 (got '$AgoraInstallSource')." -ExitCode $EXIT_USAGE
-}
-
-$Version = Normalize-Version $Version
-$arch = Resolve-Architecture
-$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("agora-install-" + [System.Guid]::NewGuid().ToString('N'))
+$tempRoot = $null
 
 try {
+    if ($Uninstall) {
+        Uninstall-Agora
+        Stop-Installer -ExitCode $EXIT_OK
+    }
+
+    if ($AgoraInstallSource -notin @('auto', 'github', 's3')) {
+        Fail "AGORA_INSTALL_SOURCE must be one of: auto, github, s3 (got '$AgoraInstallSource')." -ExitCode $EXIT_USAGE
+    }
+
+    $Version = Normalize-Version $Version
+    $arch = Resolve-Architecture
+    $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("agora-install-" + [System.Guid]::NewGuid().ToString('N'))
     Resolve-Version
     $fileName = "agora-cli_v$Version" + "_windows_${arch}.zip"
     $archivePath = Join-Path $tempRoot $fileName
@@ -536,7 +562,7 @@ try {
     if (-not $Force) {
         if (Test-AlreadyAtTargetVersion -Path $destinationBinary -TargetVersion $Version) {
             Write-Info "agora $Version already installed at $destinationBinary. Use -Force to reinstall."
-            exit $EXIT_OK
+            Stop-Installer -ExitCode $EXIT_OK
         }
     }
 
@@ -615,9 +641,17 @@ try {
     }
 
     Write-Color 'Done. Run: agora --help' -Color Green
-    exit $EXIT_OK
+    Stop-Installer -ExitCode $EXIT_OK
+} catch {
+    # Inline success uses the internal completion exception with code 0. Keep
+    # non-zero installer failures terminating so callers and automation can
+    # observe them without terminating the caller PowerShell process.
+    $exitCode = $_.Exception.Data[$InstallerExitMarker]
+    if ($exitCode -ne $EXIT_OK) {
+        throw
+    }
 } finally {
-    if (Test-Path -LiteralPath $tempRoot) {
+    if ($tempRoot -and (Test-Path -LiteralPath $tempRoot)) {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

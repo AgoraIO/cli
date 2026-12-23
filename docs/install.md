@@ -132,6 +132,13 @@ Install only the binary (no shell modifications):
 
 The Windows installer installs `agora.exe` into `%LOCALAPPDATA%\Programs\Agora\bin` by default.
 
+When the installer is evaluated inline with `irm ... | iex` or
+`& ([scriptblock]::Create(...))`, it returns control to the current PowerShell
+session after success. A failed inline installation raises a terminating
+PowerShell error. Inside a `catch` block, the numeric installer code is
+available from `$_.Exception.Data['AgoraInstallerExitCode']`. Running
+`pwsh -File` keeps the documented process exit codes.
+
 #### Alternative: download first, then run
 
 If execution policy blocks the installer, download it to disk and launch it in a new PowerShell 7 process with a process-scoped bypass:
